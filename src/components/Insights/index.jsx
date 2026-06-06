@@ -1,10 +1,8 @@
-import React, { useEffect } from 'react';
+import { useMemo } from 'react';
 import { ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, Cell, CartesianGrid } from 'recharts';
-import { Sparkles, Trophy, Calendar, AlertTriangle, HelpCircle } from 'lucide-react';
+import { Sparkles, Trophy, Calendar } from 'lucide-react';
 import { useWellness } from '../../context/WellnessContext';
-import { useLocalStorage } from '../../hooks/useLocalStorage';
-import { useAIRequest } from '../../hooks/useAIRequest';
-import { getWeeklyInsight } from '../../services/claudeService';
+import { computeWeeklyInsight } from '../../utils/localInsights';
 
 const moodToNumber = (mood) => {
   switch (mood) {
@@ -27,111 +25,86 @@ const moodToEmoji = {
 
 const CustomDot = (props) => {
   const { cx, cy, payload } = props;
-  if (!payload || !payload.mood) return null;
-  const emoji = moodToEmoji[payload.mood];
+  if (!payload?.mood) return null;
   return (
-    <text x={cx} y={cy + 4} fontSize={14} textAnchor="middle" className="cursor-pointer">
-      {emoji}
+    <text x={cx} y={cy + 4} fontSize={14} textAnchor="middle" aria-hidden="true">
+      {moodToEmoji[payload.mood]}
     </text>
   );
 };
+
+function getPastDays(count) {
+  const dates = [];
+  for (let i = count - 1; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    dates.push(d.toISOString().split('T')[0]);
+  }
+  return dates;
+}
 
 export function Insights() {
   const { state } = useWellness();
   const { moodHistory, microWins } = state;
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const past7Days = useMemo(() => getPastDays(7), []);
+  const heatmapDays = useMemo(() => getPastDays(35), []);
 
-  // AI request for weekly insights
-  const { loading, error, data: aiInsight, execute } = useAIRequest(getWeeklyInsight);
-  const [cachedInsight, setCachedInsight] = useLocalStorage('mindmate_weekly_insight_cache', {
-    date: '',
-    data: null,
-  });
+  const recentLogs = useMemo(
+    () => moodHistory.filter((h) => past7Days.includes(h.date)),
+    [moodHistory, past7Days]
+  );
 
-  // Calculate 7 days list
-  const getPast7Days = () => {
-    const dates = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      dates.push(d.toISOString().split('T')[0]);
-    }
-    return dates;
-  };
+  const weeklyInsight = useMemo(() => computeWeeklyInsight(recentLogs), [recentLogs]);
 
-  const past7Days = getPast7Days();
-
-  // 1. Mood Trend Data
-  const trendData = past7Days.map(date => {
-    const log = moodHistory.find(h => h.date === date);
+  const trendData = past7Days.map((date) => {
+    const log = moodHistory.find((h) => h.date === date);
     const dateObj = new Date(date);
-    const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
     return {
-      date: dayName,
+      date: dateObj.toLocaleDateString('en-US', { weekday: 'short' }),
       fullDate: date,
       value: log ? moodToNumber(log.mood) : null,
-      mood: log ? log.mood : null,
-      triggers: log ? log.triggers : [],
+      mood: log?.mood ?? null,
+      triggers: log?.triggers ?? [],
     };
   });
 
-  // 2. Trigger Frequency (Last 30 days)
-  const getTriggerData30Days = () => {
+  const triggerData = useMemo(() => {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    
-    const logs = moodHistory.filter(h => new Date(h.date) >= thirtyDaysAgo);
     const counts = {};
-    
-    logs.forEach(log => {
-      if (log.triggers) {
-        log.triggers.forEach(t => {
+
+    moodHistory
+      .filter((h) => new Date(h.date) >= thirtyDaysAgo)
+      .forEach((log) => {
+        (log.triggers || []).forEach((t) => {
           counts[t] = (counts[t] || 0) + 1;
         });
-      }
-    });
+      });
 
     return Object.entries(counts)
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count);
-  };
+  }, [moodHistory]);
 
-  const triggerData = getTriggerData30Days();
-
-  // Dynamic Teal to Rose coloring based on frequency count
-  const maxCount = Math.max(...triggerData.map(d => d.count), 1);
+  const maxCount = Math.max(...triggerData.map((d) => d.count), 1);
   const getCellColor = (count) => {
     const ratio = count / maxCount;
-    // Interpolate between Teal (45, 212, 191) and Rose (251, 113, 133)
     const r = Math.round(45 + (251 - 45) * ratio);
     const g = Math.round(212 + (113 - 212) * ratio);
     const b = Math.round(191 + (133 - 191) * ratio);
     return `rgb(${r}, ${g}, ${b})`;
   };
 
-  // 3. Weekly Streak Checkmarks
-  const streakDays = past7Days.map(date => {
-    const checkIn = moodHistory.some(h => h.date === date);
+  const streakDays = past7Days.map((date) => {
+    const completed = moodHistory.some((h) => h.date === date);
     const dateObj = new Date(date);
     return {
       dayInitial: dateObj.toLocaleDateString('en-US', { weekday: 'narrow' }),
       dateLabel: dateObj.toLocaleDateString('en-US', { day: 'numeric', month: 'short' }),
-      completed: checkIn,
+      completed,
     };
   });
-
-  // 4. Trigger Heatmap (Last 35 days)
-  const getPast35Days = () => {
-    const dates = [];
-    for (let i = 34; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      dates.push(d.toISOString().split('T')[0]);
-    }
-    return dates;
-  };
-  const heatmapDays = getPast35Days();
 
   const getHeatmapColor = (mood) => {
     switch (mood) {
@@ -144,41 +117,14 @@ export function Insights() {
     }
   };
 
-  // 5. Automatic Weekly AI Insight call
-  useEffect(() => {
-    const fetchInsight = async () => {
-      // Check cache first
-      if (cachedInsight.date === todayStr && cachedInsight.data) {
-        return;
-      }
-
-      // Check if we have logs to analyze
-      const recentLogs = moodHistory.filter(h => {
-        const diff = (new Date(todayStr) - new Date(h.date)) / (1000 * 60 * 60 * 24);
-        return diff >= 0 && diff <= 7;
-      });
-
-      if (recentLogs.length > 0) {
-        const result = await execute({ moodEntries: recentLogs });
-        if (result.success && result.data) {
-          setCachedInsight({
-            date: todayStr,
-            data: result.data,
-          });
-        }
-      }
-    };
-
-    fetchInsight();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const activeInsight = cachedInsight.date === todayStr ? cachedInsight.data : aiInsight;
+  const chartSummary = trendData
+    .filter((d) => d.mood)
+    .map((d) => `${d.date}: ${d.mood}`)
+    .join(', ') || 'No mood data this week';
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4 md:px-6 py-6 pb-24 md:pb-12 text-slate-800 dark:text-slate-200">
-      
-      {/* Title */}
+
       <div className="border-b border-slate-200 dark:border-slate-800 pb-4 mb-6">
         <h1 className="text-3xl font-heading font-extrabold text-slate-800 dark:text-white mb-1">
           Wellness Insights
@@ -189,26 +135,25 @@ export function Insights() {
       </div>
 
       <div className="flex flex-col gap-8">
-        
-        {/* Weekly Streak Calendar & Streak Metrics */}
+
         <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-xl shadow-slate-100/40 dark:shadow-none">
-          <h3 className="text-lg font-heading font-extrabold text-slate-800 dark:text-white mb-4 flex items-center gap-2 select-none">
-            <Calendar className="w-5 h-5 text-brand-indigo" />
+          <h2 className="text-lg font-heading font-extrabold text-slate-800 dark:text-white mb-4 flex items-center gap-2">
+            <Calendar className="w-5 h-5 text-brand-indigo" aria-hidden="true" />
             Weekly Check-In Tracker
-          </h3>
-          <div className="grid grid-cols-7 gap-3 text-center">
+          </h2>
+          <div className="grid grid-cols-7 gap-3 text-center" role="list" aria-label="Weekly check-in status">
             {streakDays.map((day, idx) => (
-              <div key={idx} className="flex flex-col items-center gap-1.5">
+              <div key={idx} className="flex flex-col items-center gap-1.5" role="listitem">
                 <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">
                   {day.dayInitial}
                 </span>
-                <div 
-                  className={`w-10 h-10 rounded-full flex items-center justify-center font-heading font-bold text-xs select-none border transition-all duration-300 ${
-                    day.completed 
-                      ? 'bg-brand-indigo border-brand-indigo text-white shadow-md shadow-brand-indigo/25 scale-105' 
+                <div
+                  className={`w-10 h-10 rounded-full flex items-center justify-center font-heading font-bold text-xs border transition-all duration-300 ${
+                    day.completed
+                      ? 'bg-brand-indigo border-brand-indigo text-white shadow-md shadow-brand-indigo/25 scale-105'
                       : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-600'
                   }`}
-                  title={day.dateLabel}
+                  aria-label={`${day.dateLabel}: ${day.completed ? 'checked in' : 'not checked in'}`}
                 >
                   {day.completed ? '✓' : '•'}
                 </div>
@@ -220,67 +165,50 @@ export function Insights() {
           </div>
         </div>
 
-        {/* AI Weekly Insight Card */}
-        {activeInsight && (
-          <div className="bg-white dark:bg-slate-900/60 border border-brand-lavender/50 rounded-3xl p-6 shadow-xl relative animate-fade-up">
-            <div className="absolute top-5 right-5 text-brand-lavender select-none">
-              <Sparkles className="w-5 h-5 animate-pulse" />
-            </div>
-
-            <h3 className="text-lg font-heading font-extrabold text-slate-800 dark:text-white mb-4">
-              AI Weekly Overview
-            </h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-              <div className="p-4 rounded-2xl bg-brand-indigo/5 border border-brand-indigo/10">
-                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase block mb-1 select-none">Strongest Day</span>
-                <span className="text-base font-bold text-brand-indigo dark:text-brand-lavender">{activeInsight.strongestDay}</span>
-              </div>
-              <div className="p-4 rounded-2xl bg-brand-rose/5 border border-brand-rose/10">
-                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase block mb-1 select-none">Main Stressor</span>
-                <span className="text-base font-bold text-brand-rose">{activeInsight.hardestTrigger || 'None'}</span>
-              </div>
-              <div className="p-4 rounded-2xl bg-brand-teal/5 border border-brand-teal/10">
-                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase block mb-1 select-none">Actionable Tip</span>
-                <span className="text-xs text-slate-600 dark:text-slate-300 font-sans block line-clamp-2">{activeInsight.weeklyTip}</span>
-              </div>
-            </div>
-
-            <hr className="border-slate-100 dark:border-slate-800/80 mb-4" />
-            <p className="text-sm font-sans italic text-slate-600 dark:text-slate-300 font-medium">
-              "{activeInsight.weekSummary}"
-            </p>
+        <div className="bg-white dark:bg-slate-900/60 border border-brand-lavender/50 rounded-3xl p-6 shadow-xl relative animate-fade-up">
+          <div className="absolute top-5 right-5 text-brand-lavender" aria-hidden="true">
+            <Sparkles className="w-5 h-5" />
           </div>
-        )}
 
-        {/* AI Request Failure Fallback for Insight */}
-        {error && (
-          <div className="p-4 bg-rose-500/10 border border-rose-500/20 rounded-2xl text-rose-600 dark:text-rose-400 flex items-center justify-between text-sm select-none animate-fade-up">
-            <span>Weekly insights failed: {error.userMessage}</span>
-            <button 
-              onClick={() => execute({ moodEntries: moodHistory.slice(-7) })} 
-              className="px-3 py-1 bg-rose-500 text-white rounded-lg text-xs font-semibold hover:bg-rose-600 cursor-pointer"
-            >
-              Retry
-            </button>
+          <h2 className="text-lg font-heading font-extrabold text-slate-800 dark:text-white mb-4">
+            Weekly Overview
+          </h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div className="p-4 rounded-2xl bg-brand-indigo/5 border border-brand-indigo/10">
+              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase block mb-1">Strongest Day</span>
+              <span className="text-base font-bold text-brand-indigo dark:text-brand-lavender">{weeklyInsight.strongestDay}</span>
+            </div>
+            <div className="p-4 rounded-2xl bg-brand-rose/5 border border-brand-rose/10">
+              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase block mb-1">Main Stressor</span>
+              <span className="text-base font-bold text-brand-rose">{weeklyInsight.hardestTrigger}</span>
+            </div>
+            <div className="p-4 rounded-2xl bg-brand-teal/5 border border-brand-teal/10">
+              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase block mb-1">Actionable Tip</span>
+              <span className="text-xs text-slate-600 dark:text-slate-300 font-sans block line-clamp-2">{weeklyInsight.weeklyTip}</span>
+            </div>
           </div>
-        )}
 
-        {/* Charts Grid */}
+          <hr className="border-slate-100 dark:border-slate-800/80 mb-4" />
+          <p className="text-sm font-sans italic text-slate-600 dark:text-slate-300 font-medium">
+            &ldquo;{weeklyInsight.weekSummary}&rdquo;
+          </p>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          
-          {/* Mood Trend Line Chart */}
+
           <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-xl flex flex-col justify-between">
             <div className="mb-4">
-              <h3 className="text-lg font-heading font-extrabold text-slate-800 dark:text-white">
+              <h2 className="text-lg font-heading font-extrabold text-slate-800 dark:text-white">
                 Mood Trend (7 Days)
-              </h3>
-              <p className="text-xs text-slate-400 select-none">
+              </h2>
+              <p className="text-xs text-slate-400">
                 1: Sad, 2: Anxious, 3: Overwhelm, 4: Calm, 5: Focus
               </p>
+              <p className="sr-only">{chartSummary}</p>
             </div>
 
-            <div className="w-full h-64">
+            <div className="w-full h-64" role="img" aria-label={`Mood trend: ${chartSummary}`}>
               {moodHistory.length === 0 ? (
                 <div className="w-full h-full flex items-center justify-center border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl text-slate-400 text-xs italic">
                   No mood logs in the past 7 days.
@@ -290,16 +218,10 @@ export function Insights() {
                   <LineChart data={trendData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.1} />
                     <XAxis dataKey="date" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                    <YAxis 
-                      domain={[1, 5]} 
-                      ticks={[1, 2, 3, 4, 5]} 
-                      stroke="#94a3b8" 
-                      fontSize={11} 
-                      tickLine={false} 
-                    />
-                    <Tooltip 
+                    <YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} stroke="#94a3b8" fontSize={11} tickLine={false} />
+                    <Tooltip
                       content={({ active, payload }) => {
-                        if (active && payload && payload.length) {
+                        if (active && payload?.length) {
                           const data = payload[0].payload;
                           if (!data.mood) return null;
                           return (
@@ -315,30 +237,19 @@ export function Insights() {
                         return null;
                       }}
                     />
-                    <Line 
-                      type="monotone" 
-                      dataKey="value" 
-                      stroke="#4F46E5" 
-                      strokeWidth={3} 
-                      dot={<CustomDot />} 
-                      activeDot={{ r: 6 }} 
-                      connectNulls 
-                    />
+                    <Line type="monotone" dataKey="value" stroke="#4F46E5" strokeWidth={3} dot={<CustomDot />} activeDot={{ r: 6 }} connectNulls />
                   </LineChart>
                 </ResponsiveContainer>
               )}
             </div>
           </div>
 
-          {/* Trigger Frequency Bar Chart */}
           <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-xl flex flex-col justify-between">
             <div className="mb-4">
-              <h3 className="text-lg font-heading font-extrabold text-slate-800 dark:text-white">
+              <h2 className="text-lg font-heading font-extrabold text-slate-800 dark:text-white">
                 Stressor Frequency (30 Days)
-              </h3>
-              <p className="text-xs text-slate-400 select-none">
-                Count of logged stress triggers.
-              </p>
+              </h2>
+              <p className="text-xs text-slate-400">Count of logged stress triggers.</p>
             </div>
 
             <div className="w-full h-64">
@@ -352,10 +263,10 @@ export function Insights() {
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#334155" opacity={0.1} />
                     <XAxis type="number" stroke="#94a3b8" fontSize={11} tickLine={false} allowDecimals={false} />
                     <YAxis dataKey="name" type="category" stroke="#94a3b8" fontSize={10} width={90} tickLine={false} />
-                    <Tooltip 
+                    <Tooltip
                       cursor={{ fill: 'rgba(129, 140, 248, 0.05)' }}
                       content={({ active, payload }) => {
-                        if (active && payload && payload.length) {
+                        if (active && payload?.length) {
                           const data = payload[0].payload;
                           return (
                             <div className="bg-slate-950/90 dark:bg-slate-900 border border-slate-800 px-3 py-2 rounded-xl shadow-xl text-xs text-white">
@@ -376,107 +287,65 @@ export function Insights() {
               )}
             </div>
           </div>
-
         </div>
 
-        {/* Trigger Heatmap Grid (Last 35 days) */}
         <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-xl">
           <div className="mb-4">
-            <h3 className="text-lg font-heading font-extrabold text-slate-800 dark:text-white flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-brand-teal" />
+            <h2 className="text-lg font-heading font-extrabold text-slate-800 dark:text-white flex items-center gap-2">
+              <Calendar className="w-5 h-5 text-brand-teal" aria-hidden="true" />
               Emotional Landscape (35 Days)
-            </h3>
-            <p className="text-xs text-slate-400 select-none">
-              A daily heatmap grid charting mood state distributions over the past month.
-            </p>
+            </h2>
+            <p className="text-xs text-slate-400">Daily mood heatmap for the past month.</p>
           </div>
 
-          <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-7 gap-2 max-w-lg mx-auto w-full">
-              {heatmapDays.map((date, idx) => {
-                const log = moodHistory.find(h => h.date === date);
-                const dayNum = new Date(date).getDate();
-                const displayClass = getHeatmapColor(log?.mood);
-                
-                return (
-                  <div 
-                    key={idx}
-                    className={`aspect-square rounded-lg flex items-center justify-center font-heading font-bold text-[10px] border transition-all duration-200 select-none cursor-help ${displayClass}`}
-                    title={log ? `${date}: ${log.mood} (${log.triggers.join(', ') || 'no triggers'})` : `${date}: No entry`}
-                  >
-                    {dayNum}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Heatmap Legend */}
-            <div className="flex flex-wrap items-center justify-center gap-4 text-[10px] md:text-xs font-semibold text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800/80">
-              <div className="flex items-center gap-1.5">
-                <span className="w-3.5 h-3.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800" />
-                <span>No entry</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-3.5 h-3.5 rounded border border-brand-teal/60 bg-brand-teal/40 dark:bg-brand-teal/20" />
-                <span>Calm</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-3.5 h-3.5 rounded border border-brand-indigo/60 bg-brand-indigo/40 dark:bg-brand-indigo/20" />
-                <span>Focused</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-3.5 h-3.5 rounded border border-blue-500/60 bg-blue-500/40 dark:bg-blue-500/20" />
-                <span>Sad</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-3.5 h-3.5 rounded border border-amber-500/60 bg-amber-500/40 dark:bg-amber-500/20" />
-                <span>Anxious</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-3.5 h-3.5 rounded border border-brand-rose/60 bg-brand-rose/40 dark:bg-brand-rose/20" />
-                <span>Overwhelmed</span>
-              </div>
-            </div>
+          <div className="grid grid-cols-7 gap-2 max-w-lg mx-auto w-full" role="list" aria-label="35-day mood heatmap">
+            {heatmapDays.map((date, idx) => {
+              const log = moodHistory.find((h) => h.date === date);
+              const dayNum = new Date(date).getDate();
+              return (
+                <div
+                  key={idx}
+                  role="listitem"
+                  className={`aspect-square rounded-lg flex items-center justify-center font-heading font-bold text-[10px] border transition-all duration-200 ${getHeatmapColor(log?.mood)}`}
+                  aria-label={log ? `${date}: ${log.mood}` : `${date}: no entry`}
+                >
+                  {dayNum}
+                </div>
+              );
+            })}
           </div>
         </div>
 
-        {/* Your Wins Wall */}
         <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-xl">
-          <h3 className="text-lg font-heading font-extrabold text-slate-800 dark:text-white mb-4 flex items-center gap-2 select-none">
-            <Trophy className="w-5 h-5 text-amber-500" />
+          <h2 className="text-lg font-heading font-extrabold text-slate-800 dark:text-white mb-4 flex items-center gap-2">
+            <Trophy className="w-5 h-5 text-amber-500" aria-hidden="true" />
             Your Wins Wall
-          </h3>
-          
+          </h2>
+
           {microWins.length === 0 ? (
             <div className="p-8 border border-dashed border-slate-200 dark:border-slate-850 rounded-2xl text-center text-slate-400 text-sm italic">
-              No wins logged yet. Click the gold star button in the bottom corner of the Home screen to record a small victory!
+              No wins logged yet. Use the gold star on the Home screen to record a small victory.
             </div>
           ) : (
-            <div className="flex flex-col gap-3 max-h-[300px] overflow-y-auto pr-2">
+            <ul className="flex flex-col gap-3 max-h-[300px] overflow-y-auto pr-2">
               {microWins.map((win) => (
-                <div 
-                  key={win.id} 
-                  className="bg-gradient-to-r from-amber-500/5 to-amber-600/10 border border-amber-500/20 p-4 rounded-2xl flex gap-3 items-center shadow-sm hover:border-amber-500/40 transition-colors animate-fade-up"
+                <li
+                  key={win.id}
+                  className="bg-gradient-to-r from-amber-500/5 to-amber-600/10 border border-amber-500/20 p-4 rounded-2xl flex gap-3 items-center shadow-sm"
                 >
-                  <div className="w-8 h-8 rounded-full bg-amber-500/10 flex items-center justify-center flex-shrink-0 text-amber-500 select-none">
-                    ★
-                  </div>
+                  <span className="w-8 h-8 rounded-full bg-amber-500/10 flex items-center justify-center flex-shrink-0 text-amber-500" aria-hidden="true">★</span>
                   <div className="flex-1">
-                    <p className="text-sm font-sans font-medium text-slate-700 dark:text-slate-200 leading-relaxed">
-                      {win.text}
-                    </p>
-                    <span className="text-[10px] text-slate-400 select-none">
+                    <p className="text-sm font-sans font-medium text-slate-700 dark:text-slate-200 leading-relaxed">{win.text}</p>
+                    <span className="text-[10px] text-slate-400">
                       Logged on {new Date(win.date).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}
                     </span>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </div>
-
       </div>
-
     </div>
   );
 }

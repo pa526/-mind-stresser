@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
-import { Play, RotateCcw, X, Info, CheckCircle, Wind } from 'lucide-react';
+import { Play, X, Info, CheckCircle, Wind } from 'lucide-react';
 import { useWellness } from '../../context/WellnessContext';
-import { getBreathingGuidance } from '../../services/claudeService';
-import { useAIRequest } from '../../hooks/useAIRequest';
+import { getBreathingTip } from '../../utils/staticContent';
 
 /**
  * Guided breathing exercise component.
@@ -27,11 +26,6 @@ export function BreathingExercise({ onSessionToggle }) {
   const [stepSecondsLeft, setStepSecondsLeft] = useState(4);
   const [isPaused, setIsPaused] = useState(false);
 
-  // AI Guidance Hook
-  const { data: aiTip, execute: fetchTip } = useAIRequest(getBreathingGuidance);
-
-  // Audio / Sound states (optional or silent representation)
-  // Techniques definitions
   const techniques = {
     box: {
       name: 'Box Breathing',
@@ -63,16 +57,12 @@ export function BreathingExercise({ onSessionToggle }) {
   };
 
   const activeTech = techniques[selectedTechnique];
+  const breathingTip = getBreathingTip(activeTech.name);
   const steps = activeTech.steps;
   const currentStep = steps[currentStepIndex];
 
   // Ref timers
   const timerIntervalRef = useRef(null);
-
-  // Fetch AI breathing tip when technique changes
-  useEffect(() => {
-    fetchTip({ technique: activeTech.name });
-  }, [selectedTechnique]);
 
   // Handle Session Start
   const startSession = () => {
@@ -197,13 +187,10 @@ export function BreathingExercise({ onSessionToggle }) {
             <span className="text-lg font-bold">{breathingStreak.count} consecutive check-ins</span>
           </div>
 
-          {/* AI tip bubble */}
-          {aiTip?.tip && (
-            <div className="p-4 bg-brand-lavender/10 border border-brand-lavender/35 rounded-2xl flex items-start gap-3 text-sm italic select-none">
-              <Info className="w-5 h-5 text-brand-lavender flex-shrink-0 mt-0.5" />
-              <span>"{aiTip.tip}"</span>
-            </div>
-          )}
+          <div className="p-4 bg-brand-lavender/10 border border-brand-lavender/35 rounded-2xl flex items-start gap-3 text-sm italic" role="note">
+            <Info className="w-5 h-5 text-brand-lavender flex-shrink-0 mt-0.5" aria-hidden="true" />
+            <span>&ldquo;{breathingTip}&rdquo;</span>
+          </div>
 
           {/* Techniques Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

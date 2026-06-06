@@ -26,7 +26,6 @@ export function useAIRequest(apiFunc) {
       setState({ loading: false, error: null, data: result });
       return { success: true, data: result };
     } catch (err) {
-      console.error('AI Request Execution Error:', err);
       const friendlyError = {
         code: err.code || 'EXECUTION_ERROR',
         userMessage: err.userMessage || 'Something went wrong. Please check your connection and try again.',

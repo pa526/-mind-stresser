@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useMemo } from 'react';
 import PropTypes from 'prop-types';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { calculateStreak } from '../utils/streak';
 
 /**
  * @typedef {Object} StudentInfo
@@ -63,6 +64,7 @@ import { useLocalStorage } from '../hooks/useLocalStorage';
  * @property {ChatMessage[]} aiConversation
  * @property {MicroWin[]} microWins
  * @property {boolean} isDarkMode
+ * @property {boolean} aiConsentGiven
  */
 
 const WellnessContext = createContext(null);
@@ -77,6 +79,7 @@ const initialState = {
   aiConversation: [],
   microWins: [],
   isDarkMode: true,
+  aiConsentGiven: false,
 };
 
 export function WellnessProvider({ children }) {
@@ -89,18 +92,6 @@ export function WellnessProvider({ children }) {
     const month = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
-  };
-
-  // Check if a date string is yesterday
-  const isYesterday = (dateStr) => {
-    if (!dateStr) return false;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const dateToCheck = new Date(dateStr);
-    dateToCheck.setHours(0, 0, 0, 0);
-    const diffTime = today - dateToCheck;
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays === 1;
   };
 
   const setOnboarding = (complete, studentInfo) => {
@@ -121,20 +112,11 @@ export function WellnessProvider({ children }) {
   const logMood = (mood, triggers, note, isHighPressure) => {
     const todayStr = getLocalDateString();
     
-    // Calculate daily mood streak
-    let currentStreakCount = state.streakData.count;
-    const lastCheckIn = state.streakData.lastCheckInDate;
-
-    if (lastCheckIn === todayStr) {
-      // Already logged today, streak stays the same
-      if (currentStreakCount === 0) currentStreakCount = 1;
-    } else if (isYesterday(lastCheckIn) || lastCheckIn === null) {
-      // Logged yesterday or first check-in
-      currentStreakCount += 1;
-    } else {
-      // Broken streak
-      currentStreakCount = 1;
-    }
+    const currentStreakCount = calculateStreak(
+      state.streakData.count,
+      state.streakData.lastCheckInDate,
+      todayStr
+    );
 
     const newMoodEntry = {
       id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -186,13 +168,7 @@ export function WellnessProvider({ children }) {
     let breatheCount = state.breathingStreak.count;
     const lastBreathe = state.breathingStreak.lastBreatheDate;
 
-    if (lastBreathe === todayStr) {
-      if (breatheCount === 0) breatheCount = 1;
-    } else if (isYesterday(lastBreathe) || lastBreathe === null) {
-      breatheCount += 1;
-    } else {
-      breatheCount = 1;
-    }
+    breatheCount = calculateStreak(breatheCount, lastBreathe, todayStr);
 
     setState((prev) => ({
       ...prev,
@@ -234,6 +210,13 @@ export function WellnessProvider({ children }) {
     }));
   };
 
+  const setAiConsent = (consent) => {
+    setState((prev) => ({
+      ...prev,
+      aiConsentGiven: consent,
+    }));
+  };
+
   const toggleDarkMode = () => {
     setState((prev) => {
       const nextMode = !prev.isDarkMode;
@@ -270,6 +253,7 @@ export function WellnessProvider({ children }) {
     addMicroWin,
     updateChatHistory,
     clearChatHistory,
+    setAiConsent,
     toggleDarkMode,
   }), [state]);
 

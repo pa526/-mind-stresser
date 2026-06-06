@@ -1,15 +1,17 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Sparkles, Brain, Check, RefreshCw, PenTool } from 'lucide-react';
 import { useWellness } from '../../context/WellnessContext';
 import { useAIRequest } from '../../hooks/useAIRequest';
-import { getJournalResponse, getTriggerAnalysis } from '../../services/claudeService';
+import { getJournalResponse } from '../../services/claudeService';
+import { computeLocalPatterns } from '../../utils/localInsights';
+import { LIMITS } from '../../utils/security';
 
 /**
  * Ruled-paper style reflective journal space with AI support.
  */
 export function Journal() {
   const { state, saveJournalEntry } = useWellness();
-  const { journalEntries, isDarkMode } = state;
+  const { journalEntries, isDarkMode, aiConsentGiven, moodHistory } = state;
 
   const todayStr = new Date().toISOString().split('T')[0];
   const todayEntry = journalEntries.find(e => e.date === todayStr);
@@ -17,15 +19,7 @@ export function Journal() {
 
   const [text, setText] = useState(initialText);
   const [showSavedIndicator, setShowSavedIndicator] = useState(false);
-  const editorRef = useRef(null);
-
-  // Sync editor content only on mount
-  useEffect(() => {
-    if (editorRef.current) {
-      editorRef.current.innerText = initialText;
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const [consentError, setConsentError] = useState(null);
 
   // Debounced auto-save to localStorage
   useEffect(() => {
@@ -48,26 +42,27 @@ export function Journal() {
 
   // AI Hooks
   const reflectionRequest = useAIRequest(getJournalResponse);
-  const patternsRequest = useAIRequest(getTriggerAnalysis);
+  const [localPatterns, setLocalPatterns] = useState(null);
 
-  const handleInput = (e) => {
-    setText(e.currentTarget.innerText);
+  const requireConsent = () => {
+    if (aiConsentGiven) return true;
+    setConsentError('Enable AI features from the Chat tab after reviewing the privacy notice.');
+    return false;
   };
 
-  // Get AI Reflection
   const handleGetReflection = async () => {
-    if (!text.trim()) return;
+    if (!text.trim() || !requireConsent()) return;
+    setConsentError(null);
     await reflectionRequest.execute({ journalText: text });
   };
 
-  // Get Pattern Analysis
-  const handleGetPatterns = async () => {
-    // Take last 7 entries
+  const handleGetPatterns = () => {
+    setConsentError(null);
     const sortedEntries = [...journalEntries]
       .sort((a, b) => new Date(b.date) - new Date(a.date))
       .slice(0, 7);
 
-    await patternsRequest.execute({ journalEntries: sortedEntries });
+    setLocalPatterns(computeLocalPatterns(sortedEntries, moodHistory));
   };
 
   // Format today's date for header in a handwriting-friendly way
@@ -116,29 +111,32 @@ export function Journal() {
             </h3>
           </div>
 
-          {/* Ruled paper writing container */}
-          <div 
-            className={`min-h-[250px] md:min-h-[350px] px-6 md:px-8 py-4 outline-none font-sans leading-relaxed text-sm md:text-base text-slate-800 dark:text-slate-200 overflow-y-auto ${
+          <div
+            className={`min-h-[250px] md:min-h-[350px] px-6 md:px-8 py-4 font-sans leading-relaxed text-sm md:text-base text-slate-800 dark:text-slate-200 ${
               isDarkMode ? 'journal-grid-dark' : 'journal-grid-light'
             }`}
           >
-            {/* contenteditable element */}
-            <div
-              ref={editorRef}
-              contentEditable
-              onInput={handleInput}
-              className="w-full h-full min-h-[220px] md:min-h-[320px] outline-none relative"
-              data-placeholder="What's weighing on you today? Write freely — this is only yours."
+            <label htmlFor="journal-entry" className="sr-only">
+              Today&apos;s journal entry
+            </label>
+            <textarea
+              id="journal-entry"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              maxLength={LIMITS.JOURNAL_ENTRY}
+              rows={12}
+              placeholder="What's weighing on you today? Write freely — stored locally on this device."
+              className="w-full min-h-[220px] md:min-h-[320px] bg-transparent outline-none resize-y placeholder:italic placeholder:text-slate-400 dark:placeholder:text-slate-500"
             />
-            {/* Pseudo-placeholder */}
-            {!text && (
-              <div className="absolute top-[16px] left-[24px] md:left-[32px] pointer-events-none italic text-slate-400 dark:text-slate-500 font-sans select-none text-sm md:text-base">
-                What's weighing on you today? Write freely — this is only yours.
-              </div>
-            )}
           </div>
 
         </div>
+
+        {consentError && (
+          <p role="alert" className="text-sm text-amber-600 dark:text-amber-400">
+            {consentError}
+          </p>
+        )}
 
         {/* Buttons Panel */}
         <div className="flex flex-col sm:flex-row gap-4">
@@ -157,14 +155,10 @@ export function Journal() {
           
           <button
             onClick={handleGetPatterns}
-            disabled={journalEntries.length === 0 || patternsRequest.loading}
+            disabled={moodHistory.length === 0 && journalEntries.length === 0}
             className="flex-1 py-3.5 px-6 rounded-2xl border border-brand-lavender hover:bg-brand-lavender/5 disabled:bg-transparent disabled:border-slate-200 dark:disabled:border-slate-800 disabled:text-slate-400 font-heading font-semibold text-brand-indigo dark:text-brand-lavender flex items-center justify-center gap-2 transition-all duration-200 active:scale-95 cursor-pointer"
           >
-            {patternsRequest.loading ? (
-              <RefreshCw className="w-4 h-4 animate-spin" />
-            ) : (
-              <Brain className="w-4 h-4" />
-            )}
+            <Brain className="w-4 h-4" aria-hidden="true" />
             Identify My Patterns
           </button>
         </div>
@@ -210,7 +204,7 @@ export function Journal() {
         )}
 
         {/* AI Response Card 2: Patterns */}
-        {patternsRequest.data && (
+        {localPatterns && (
           <div className="bg-brand-lavender/10 border border-brand-lavender/30 rounded-3xl p-6 shadow-xl animate-fade-up">
             <h4 className="font-heading font-bold text-brand-indigo dark:text-brand-lavender mb-4 flex items-center gap-2 select-none">
               <Brain className="w-5 h-5 text-brand-lavender" />
@@ -221,14 +215,14 @@ export function Journal() {
               <div>
                 <span className="font-bold text-slate-900 dark:text-white block mb-1 select-none">Dominant Emotion</span>
                 <span className="px-3 py-1 bg-brand-indigo/15 text-brand-indigo dark:text-brand-lavender font-bold rounded-lg text-xs">
-                  {patternsRequest.data.dominantEmotion}
+                  {localPatterns.dominantEmotion}
                 </span>
               </div>
               <hr className="border-brand-lavender/20" />
               <div>
                 <span className="font-bold text-slate-900 dark:text-white block mb-1 select-none">Recurring Stress Triggers</span>
                 <div className="flex flex-wrap gap-2">
-                  {patternsRequest.data.recurringTriggers?.map((trigger, idx) => (
+                  {localPatterns.recurringTriggers?.map((trigger, idx) => (
                     <span key={idx} className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-750 text-slate-600 dark:text-slate-300 text-xs rounded-full">
                       {trigger}
                     </span>
@@ -239,7 +233,7 @@ export function Journal() {
               <div>
                 <span className="font-bold text-slate-900 dark:text-white block mb-1 select-none">Pattern Insight</span>
                 <p className="font-sans font-medium text-brand-indigo dark:text-brand-lavender-light italic">
-                  "{patternsRequest.data.patternInsight}"
+                  &ldquo;{localPatterns.patternInsight}&rdquo;
                 </p>
               </div>
             </div>
@@ -247,18 +241,6 @@ export function Journal() {
         )}
 
         {/* AI Request Failure Fallback for Patterns */}
-        {patternsRequest.error && (
-          <div className="p-4 bg-rose-500/10 border border-rose-500/20 rounded-2xl text-rose-600 dark:text-rose-400 flex items-center justify-between text-sm select-none animate-fade-up">
-            <span>{patternsRequest.error.userMessage}</span>
-            <button 
-              onClick={handleGetPatterns} 
-              className="px-3 py-1 bg-rose-500 text-white rounded-lg text-xs font-semibold hover:bg-rose-600 cursor-pointer"
-            >
-              Retry
-            </button>
-          </div>
-        )}
-
       </div>
 
     </div>

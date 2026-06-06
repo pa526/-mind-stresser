@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Calendar, Star, Sparkles, X, Plus, AlertCircle, Award } from 'lucide-react';
+import { Calendar, Star, Sparkles, X, AlertCircle, Award } from 'lucide-react';
 import { useWellness } from '../../context/WellnessContext';
 import { useAIRequest } from '../../hooks/useAIRequest';
 import { getMoodInsight } from '../../services/claudeService';
+import { LIMITS } from '../../utils/security';
 
 /**
  * Mood check-in and dashboard hub for students.
@@ -10,7 +11,7 @@ import { getMoodInsight } from '../../services/claudeService';
 export function MoodCheck() {
   const { state, logMood, addMicroWin } = useWellness();
   const { studentInfo, moodHistory } = state;
-  const { name, targetExam, examDate } = studentInfo;
+  const { targetExam, examDate } = studentInfo;
 
   // Selected states for log
   const [selectedMood, setSelectedMood] = useState(null);
@@ -22,14 +23,15 @@ export function MoodCheck() {
   const [toast, setToast] = useState({ visible: false, message: '' });
   const [isWinModalOpen, setIsWinModalOpen] = useState(false);
   const [winText, setWinText] = useState('');
-  const [logSuccess, setLogSuccess] = useState(false);
 
   const toastTimerRef = useRef(null);
 
   // AI request for mood insights
-  const { loading, error, execute } = useAIRequest(getMoodInsight);
+  const { loading, execute } = useAIRequest(getMoodInsight);
 
   // Trigger chips list
+  const moodOptions = ['Calm', 'Anxious', 'Overwhelmed', 'Sad', 'Focused'];
+
   const triggersList = [
     'Study Load',
     'Sleep Deprivation',
@@ -60,7 +62,6 @@ export function MoodCheck() {
   const handleMoodSelect = (mood) => {
     setSelectedMood(mood);
     setShowTriggers(true);
-    setLogSuccess(false);
   };
 
   // Toggle trigger chip
@@ -93,33 +94,33 @@ export function MoodCheck() {
     if (!selectedMood) return;
 
     // Save locally
-    const loggedEntry = logMood(selectedMood, selectedTriggers, note, isHighPressure);
-    setLogSuccess(true);
+    logMood(selectedMood, selectedTriggers, note, isHighPressure);
 
     // Context for AI
     const examContext = targetExam ? `${daysLeft} days left to ${targetExam}` : 'upcoming exams';
 
-    // Call API
-    const response = await execute({
-      mood: selectedMood,
-      triggers: selectedTriggers,
-      note,
-      examContext,
-      highPressure: isHighPressure,
-    });
+    if (state.aiConsentGiven) {
+      const response = await execute({
+        mood: selectedMood,
+        triggers: selectedTriggers,
+        note,
+        examContext,
+        highPressure: isHighPressure,
+      });
 
-    if (response.success && response.data?.insight) {
-      showToast(response.data.insight);
-      
-      // Reset logging selections
-      setSelectedMood(null);
-      setSelectedTriggers([]);
-      setNote('');
-      setShowTriggers(false);
-    } else if (response.error) {
-      // Non-blocking error toast
-      showToast(`Logged successfully. (Insight Error: ${response.error.userMessage})`);
+      if (response.success && response.data?.insight) {
+        showToast(response.data.insight);
+      } else if (response.error) {
+        showToast(`Logged successfully. (Insight Error: ${response.error.userMessage})`);
+      }
+    } else {
+      showToast('Mood logged! Enable AI in the Chat tab to receive personalized insights.');
     }
+
+    setSelectedMood(null);
+    setSelectedTriggers([]);
+    setNote('');
+    setShowTriggers(false);
   };
 
   // Micro-win submission
@@ -199,50 +200,75 @@ export function MoodCheck() {
               {/* 1. Calm (teal) */}
               <path
                 d="M 100 100 L 100 10 A 90 90 0 0 1 185.6 72.2 Z"
-                fill={selectedMood === 'Calm' ? '#2DD4BF' : '#2DD4BF'}
+                fill="#2DD4BF"
                 fillOpacity={selectedMood === 'Calm' ? 1.0 : selectedMood ? 0.4 : 0.85}
+                role="button"
+                tabIndex={0}
+                aria-label="Select Calm mood"
+                aria-pressed={selectedMood === 'Calm'}
                 className="transition-all duration-300 transform origin-[100px_100px] hover:scale-[1.03] hover:fill-opacity-100 cursor-pointer stroke-[1.5] stroke-white dark:stroke-slate-900"
                 onClick={() => handleMoodSelect('Calm')}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleMoodSelect('Calm'); } }}
               />
               
               {/* 2. Anxious (amber) - Pulses in High Pressure */}
               <path
                 d="M 100 100 L 185.6 72.2 A 90 90 0 0 1 152.9 172.8 Z"
-                fill={selectedMood === 'Anxious' ? '#F59E0B' : '#F59E0B'}
+                fill="#F59E0B"
                 fillOpacity={selectedMood === 'Anxious' ? 1.0 : selectedMood ? 0.4 : 0.85}
+                role="button"
+                tabIndex={0}
+                aria-label="Select Anxious mood"
+                aria-pressed={selectedMood === 'Anxious'}
                 className={`transition-all duration-300 transform origin-[100px_100px] hover:scale-[1.03] hover:fill-opacity-100 cursor-pointer stroke-[1.5] stroke-white dark:stroke-slate-900 ${
                   isHighPressure ? 'animate-[pulse_1.5s_infinite] shadow-inner' : ''
                 }`}
                 onClick={() => handleMoodSelect('Anxious')}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleMoodSelect('Anxious'); } }}
               />
               
               {/* 3. Overwhelmed (rose) - Pulses in High Pressure */}
               <path
                 d="M 100 100 L 152.9 172.8 A 90 90 0 0 1 47.1 172.8 Z"
-                fill={selectedMood === 'Overwhelmed' ? '#FB7185' : '#FB7185'}
+                fill="#FB7185"
                 fillOpacity={selectedMood === 'Overwhelmed' ? 1.0 : selectedMood ? 0.4 : 0.85}
+                role="button"
+                tabIndex={0}
+                aria-label="Select Overwhelmed mood"
+                aria-pressed={selectedMood === 'Overwhelmed'}
                 className={`transition-all duration-300 transform origin-[100px_100px] hover:scale-[1.03] hover:fill-opacity-100 cursor-pointer stroke-[1.5] stroke-white dark:stroke-slate-900 ${
                   isHighPressure ? 'animate-[pulse_1.5s_infinite]' : ''
                 }`}
                 onClick={() => handleMoodSelect('Overwhelmed')}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleMoodSelect('Overwhelmed'); } }}
               />
               
               {/* 4. Sad (blue) */}
               <path
                 d="M 100 100 L 47.1 172.8 A 90 90 0 0 1 14.4 72.2 Z"
-                fill={selectedMood === 'Sad' ? '#3B82F6' : '#3B82F6'}
+                fill="#3B82F6"
                 fillOpacity={selectedMood === 'Sad' ? 1.0 : selectedMood ? 0.4 : 0.85}
+                role="button"
+                tabIndex={0}
+                aria-label="Select Sad mood"
+                aria-pressed={selectedMood === 'Sad'}
                 className="transition-all duration-300 transform origin-[100px_100px] hover:scale-[1.03] hover:fill-opacity-100 cursor-pointer stroke-[1.5] stroke-white dark:stroke-slate-900"
                 onClick={() => handleMoodSelect('Sad')}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleMoodSelect('Sad'); } }}
               />
               
               {/* 5. Focused (indigo) */}
               <path
                 d="M 100 100 L 14.4 72.2 A 90 90 0 0 1 100 10 Z"
-                fill={selectedMood === 'Focused' ? '#4F46E5' : '#4F46E5'}
+                fill="#4F46E5"
                 fillOpacity={selectedMood === 'Focused' ? 1.0 : selectedMood ? 0.4 : 0.85}
+                role="button"
+                tabIndex={0}
+                aria-label="Select Focused mood"
+                aria-pressed={selectedMood === 'Focused'}
                 className="transition-all duration-300 transform origin-[100px_100px] hover:scale-[1.03] hover:fill-opacity-100 cursor-pointer stroke-[1.5] stroke-white dark:stroke-slate-900"
                 onClick={() => handleMoodSelect('Focused')}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleMoodSelect('Focused'); } }}
               />
 
               {/* Central Circle */}
@@ -268,6 +294,30 @@ export function MoodCheck() {
             <div className="absolute bottom-[28%] right-[-14%] text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest bg-brand-rose/10 px-2 py-0.5 rounded-full">Overwhelmed</div>
             <div className="absolute bottom-[2%] left-1/2 -translate-x-1/2 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest bg-blue-500/10 px-2 py-0.5 rounded-full">Sad</div>
             <div className="absolute top-[35%] left-[-12%] text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest bg-brand-indigo/10 px-2 py-0.5 rounded-full">Focused</div>
+          </div>
+
+          {/* Keyboard-accessible mood selector */}
+          <div
+            role="radiogroup"
+            aria-label="Select your mood"
+            className="flex flex-wrap justify-center gap-2 mt-2 w-full"
+          >
+            {moodOptions.map((mood) => (
+              <button
+                key={mood}
+                type="button"
+                role="radio"
+                aria-checked={selectedMood === mood}
+                onClick={() => handleMoodSelect(mood)}
+                className={`text-xs px-3 py-1.5 rounded-full border font-semibold transition-colors cursor-pointer ${
+                  selectedMood === mood
+                    ? 'bg-brand-indigo border-brand-indigo text-white'
+                    : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-brand-indigo'
+                }`}
+              >
+                {mood}
+              </button>
+            ))}
           </div>
           
         </div>
@@ -318,6 +368,7 @@ export function MoodCheck() {
                     type="text"
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
+                    maxLength={LIMITS.MOOD_NOTE}
                     placeholder="e.g. Mock test stress, sleep cycle issues..."
                     className="w-full py-2.5 px-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:border-brand-indigo focus:ring-1 focus:ring-brand-indigo text-sm outline-none text-slate-800 dark:text-white transition-all"
                   />
@@ -374,9 +425,10 @@ export function MoodCheck() {
       {/* Floating Gold Star Micro-Win Button in Bottom Corner */}
       <div className="fixed bottom-20 right-6 md:bottom-6 md:right-8 z-30">
         <button
+          type="button"
           onClick={() => setIsWinModalOpen(true)}
+          aria-label="Log a micro-win"
           className="group w-14 h-14 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 shadow-xl shadow-amber-400/30 flex items-center justify-center hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer"
-          title="Log a Micro-Win"
         >
           <Star className="w-6 h-6 text-white fill-white group-hover:rotate-12 transition-transform" />
         </button>
@@ -384,18 +436,25 @@ export function MoodCheck() {
 
       {/* Micro-Win Logger Modal */}
       {isWinModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl animate-fade-up">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4" role="presentation">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="micro-win-title"
+            className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl animate-fade-up"
+          >
             
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <Star className="w-5 h-5 text-amber-500 fill-amber-500" />
-                <h3 className="font-heading font-extrabold text-xl text-slate-800 dark:text-white">
+                <Star className="w-5 h-5 text-amber-500 fill-amber-500" aria-hidden="true" />
+                <h3 id="micro-win-title" className="font-heading font-extrabold text-xl text-slate-800 dark:text-white">
                   Log a Micro-Win
                 </h3>
               </div>
-              <button 
+              <button
+                type="button"
                 onClick={() => setIsWinModalOpen(false)}
+                aria-label="Close micro-win dialog"
                 className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -429,7 +488,10 @@ export function MoodCheck() {
       )}
 
       {/* AI encouraging Insight Toast Notification */}
-      <div 
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
         className={`fixed bottom-20 md:bottom-8 left-1/2 -translate-x-1/2 w-full max-w-md px-4 z-50 transition-all duration-500 ${
           toast.visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10 pointer-events-none'
         }`}
