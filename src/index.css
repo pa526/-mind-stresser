@@ -1,0 +1,108 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply font-sans;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading;
+  }
+}
+
+/* Custom Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-brand-lavender/20 rounded-full hover:bg-brand-lavender/40 transition-colors duration-200;
+}
+
+/* Onboarding Pulsing Orb */
+@keyframes orbPulse {
+  0%, 100% {
+    transform: translate(-50%, -20%) scale(1);
+    opacity: 0.6;
+    filter: blur(50px);
+  }
+  50% {
+    transform: translate(-50%, -20%) scale(1.2);
+    opacity: 0.8;
+    filter: blur(70px);
+  }
+}
+
+.gradient-orb {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -20%);
+  width: 350px;
+  height: 350px;
+  background: radial-gradient(circle, rgba(79, 70, 229, 0.5) 0%, rgba(129, 140, 248, 0.3) 50%, transparent 80%);
+  border-radius: 50%;
+  animation: orbPulse 6s infinite ease-in-out;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Lavender glow text shadow */
+.glow-lavender {
+  text-shadow: 0 0 20px rgba(129, 140, 248, 0.6), 0 0 40px rgba(79, 70, 229, 0.3);
+}
+
+/* Journal paper pattern */
+.journal-grid-light {
+  background-size: 24px 24px;
+  background-image: radial-gradient(circle, rgba(79, 70, 229, 0.08) 1.5px, transparent 1.5px);
+}
+.journal-grid-dark {
+  background-size: 24px 24px;
+  background-image: radial-gradient(circle, rgba(129, 140, 248, 0.08) 1.5px, transparent 1.5px);
+}
+
+/* Fade up animation helpers */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Typing indicator dots */
+@keyframes typingDot {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.typing-dot {
+  width: 6px;
+  height: 6px;
+  @apply bg-brand-lavender rounded-full inline-block mx-0.5;
+  animation: typingDot 1.2s infinite ease-in-out;
+}
+
+.typing-dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.typing-dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
