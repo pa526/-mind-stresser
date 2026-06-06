@@ -1,0 +1,4228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MealMind – AI Cooking Day Planner</title>
+  
+  <!-- Google Fonts: Sora (headings) & DM Sans (body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    /* ==========================================
+       CSS RESET & VARIABLES
+       ========================================== */
+    :root {
+      --font-heading: 'Sora', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      
+      /* Light Mode Palette */
+      --bg-app: #FFFFFF;
+      --bg-card: #F9F9F9;
+      --bg-card-hover: #F1F1F1;
+      --border-color: #E5E5E5;
+      --border-chip-unselected: #D1D1D1;
+      --text-primary: #0F0F0F;
+      --text-secondary: #4A4A4A;
+      --text-muted: #7A7A7A;
+      --shadow-soft: 0 4px 12px rgba(0, 0, 0, 0.04);
+      --shadow-card: 0 12px 36px rgba(0, 0, 0, 0.08);
+      --shadow-tooltip: 0 4px 10px rgba(0, 0, 0, 0.15);
+      
+      /* Primary Accent (Rich Teal Green) */
+      --accent: #1D9E75;
+      --accent-hover: #167D5C;
+      --accent-active: #0F5B42;
+      --accent-light: rgba(29, 158, 117, 0.08);
+      --accent-light-border: rgba(29, 158, 117, 0.15);
+      
+      /* Category Borders / Accents */
+      --color-breakfast: #E67E22;
+      --color-lunch: #1D9E75;
+      --color-dinner: #5C6BC0;
+      --color-prep: #7F8C8D;
+      
+      /* Difficulty Badges */
+      --diff-easy-bg: rgba(46, 204, 113, 0.12);
+      --diff-easy-text: #27AE60;
+      --diff-medium-bg: rgba(241, 196, 15, 0.12);
+      --diff-medium-text: #D4AC0D;
+      --diff-hard-bg: rgba(231, 76, 60, 0.12);
+      --diff-hard-text: #C0392B;
+
+      /* Task Borders */
+      --border-prep: #2ECC71;
+      --border-active: #F1C40F;
+      --border-passive: #3498DB;
+      --border-cleanup: #95A5A6;
+      
+      /* Category Badge Backgrounds (Light mode) */
+      --cat-produce: #E8F8F5;
+      --cat-produce-text: #117A65;
+      --cat-dairy: #FEF9E7;
+      --cat-dairy-text: #9A7D0A;
+      --cat-grains: #FDF2E9;
+      --cat-grains-text: #A04000;
+      --cat-spices: #FDEDEC;
+      --cat-spices-text: #78281F;
+      --cat-protein: #EAF2F8;
+      --cat-protein-text: #1F618D;
+      --cat-other: #F2F3F4;
+      --cat-other-text: #5D6D7E;
+      
+      --transition-speed: 200ms;
+      --ease-func: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    body.dark {
+      /* Dark Mode Palette */
+      --bg-app: #0F0F0F;
+      --bg-card: #161616;
+      --bg-card-hover: #202020;
+      --border-color: #282828;
+      --border-chip-unselected: #3E3E3E;
+      --text-primary: #FFFFFF;
+      --text-secondary: #B5B5B5;
+      --text-muted: #707070;
+      --shadow-soft: 0 4px 12px rgba(0, 0, 0, 0.3);
+      --shadow-card: 0 12px 36px rgba(0, 0, 0, 0.5);
+      --shadow-tooltip: 0 4px 12px rgba(0, 0, 0, 0.4);
+      
+      --accent-light: rgba(29, 158, 117, 0.15);
+      --accent-light-border: rgba(29, 158, 117, 0.25);
+      
+      /* Difficulty Badges in Dark Mode */
+      --diff-easy-bg: rgba(46, 204, 113, 0.18);
+      --diff-easy-text: #2ECC71;
+      --diff-medium-bg: rgba(241, 196, 15, 0.18);
+      --diff-medium-text: #F1C40F;
+      --diff-hard-bg: rgba(231, 76, 60, 0.18);
+      --diff-hard-text: #E74C3C;
+      
+      /* Category Badge Backgrounds (Dark mode) */
+      --cat-produce: rgba(46, 204, 113, 0.15);
+      --cat-produce-text: #2ECC71;
+      --cat-dairy: rgba(241, 196, 15, 0.15);
+      --cat-dairy-text: #F1C40F;
+      --cat-grains: rgba(230, 126, 34, 0.15);
+      --cat-grains-text: #E67E22;
+      --cat-spices: rgba(231, 76, 60, 0.15);
+      --cat-spices-text: #E74C3C;
+      --cat-protein: rgba(52, 152, 219, 0.15);
+      --cat-protein-text: #3498DB;
+      --cat-other: rgba(149, 165, 166, 0.15);
+      --cat-other-text: #BDC3C7;
+    }
+    
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      line-height: 1.5;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+    
+    h1, h2, h3, h4, h5, h6 {
+      font-family: var(--font-heading);
+      font-weight: 600;
+    }
+    
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+    
+    /* ==========================================
+       LAYOUT CONTAINER
+       ========================================== */
+    .app-container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 24px 80px 24px;
+      width: 100%;
+    }
+    
+    /* ==========================================
+       HEADER STYLE
+       ========================================== */
+    .main-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: var(--bg-app);
+      border-bottom: 1px solid var(--border-color);
+      transition: background-color 0.3s ease, border-bottom 0.3s ease;
+    }
+    
+    .header-content {
+      max-width: 860px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 70px;
+      padding: 0 24px;
+    }
+    
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-heading);
+      font-weight: 700;
+      font-size: 20px;
+      color: var(--accent);
+      cursor: pointer;
+    }
+    
+    .logo svg {
+      width: 24px;
+      height: 24px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+    }
+    
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    
+    .icon-btn {
+      background: none;
+      border: 1px solid var(--border-color);
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-primary);
+      transition: all var(--transition-speed) var(--ease-func);
+    }
+    
+    .icon-btn:hover {
+      background-color: var(--bg-card-hover);
+      border-color: var(--text-muted);
+      transform: translateY(-1px);
+    }
+    
+    .icon-btn:active {
+      transform: translateY(1px);
+    }
+    
+    .theme-toggle .sun-icon {
+      display: none;
+    }
+    
+    body.dark .theme-toggle .sun-icon {
+      display: block;
+    }
+    
+    body.dark .theme-toggle .moon-icon {
+      display: none;
+    }
+    
+    /* ==========================================
+       HERO & INPUTS SECTION
+       ========================================== */
+    .hero-section {
+      min-height: calc(100vh - 70px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 40px 0;
+      transition: all 0.6s var(--ease-func);
+    }
+    
+    .hero-heading-wrapper {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    
+    .hero-title {
+      font-size: 40px;
+      line-height: 1.2;
+      margin-bottom: 12px;
+      color: var(--text-primary);
+    }
+    
+    .hero-subtitle {
+      font-size: 16px;
+      color: var(--text-secondary);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    
+    .input-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+    
+    /* Form Layout Elements */
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    
+    .input-label {
+      font-family: var(--font-heading);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    
+    /* Chips Layout */
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    
+    .chip {
+      background: none;
+      border: 1px solid var(--border-chip-unselected);
+      border-radius: 20px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all var(--transition-speed) var(--ease-func);
+    }
+    
+    .chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+    
+    .chip:active {
+      transform: scale(0.97);
+    }
+    
+    .chip.selected {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+      box-shadow: 0 4px 10px rgba(29, 158, 117, 0.25);
+    }
+    
+    /* Grid for slider, skill, stepper */
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    
+    @media (max-width: 768px) {
+      .form-grid-2 {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+    }
+    
+    /* Custom Slider Styles */
+    .slider-wrapper {
+      position: relative;
+      margin-top: 14px;
+      width: 100%;
+      height: 24px;
+    }
+    
+    .budget-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--border-color);
+      outline: none;
+      cursor: pointer;
+      transition: background 0.1s ease;
+      position: absolute;
+      top: 9px;
+      left: 0;
+      z-index: 2;
+    }
+    
+    .budget-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px fill var(--bg-app);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      cursor: pointer;
+      transition: transform var(--transition-speed) var(--ease-func);
+    }
+    
+    .budget-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    
+    .budget-slider::-webkit-slider-thumb:active {
+      transform: scale(0.95);
+    }
+    
+    .budget-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg-app);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      cursor: pointer;
+      transition: transform var(--transition-speed) var(--ease-func);
+    }
+    
+    .budget-slider::-moz-range-thumb:hover {
+      transform: scale(1.15);
+    }
+    
+    .budget-slider::-moz-range-thumb:active {
+      transform: scale(0.95);
+    }
+    
+    .slider-tooltip {
+      position: absolute;
+      top: -30px;
+      transform: translateX(-50%);
+      background-color: var(--text-primary);
+      color: var(--bg-app);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 4px;
+      box-shadow: var(--shadow-tooltip);
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 150ms ease;
+      z-index: 10;
+    }
+    
+    .slider-tooltip::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 4px 4px 0;
+      border-style: solid;
+      border-color: var(--text-primary) transparent;
+      display: block;
+      width: 0;
+    }
+    
+    .slider-limits {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    
+    /* Style Dropdown */
+    .skill-select {
+      width: 100%;
+      background-color: var(--bg-app);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      color: var(--text-primary);
+      outline: none;
+      cursor: pointer;
+      transition: all var(--transition-speed) var(--ease-func);
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231D9E75' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+    }
+    
+    .skill-select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-light);
+    }
+    
+    /* Stepper Layout */
+    .stepper-container {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    
+    .stepper {
+      display: flex;
+      align-items: center;
+      background-color: var(--bg-app);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 4px;
+    }
+    
+    .stepper-btn {
+      background: none;
+      border: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      cursor: pointer;
+      transition: all var(--transition-speed) var(--ease-func);
+    }
+    
+    .stepper-btn:hover:not(:disabled) {
+      background-color: var(--accent-light);
+    }
+    
+    .stepper-btn:disabled {
+      color: var(--text-muted);
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+    
+    .stepper-value {
+      font-size: 16px;
+      font-weight: 700;
+      width: 40px;
+      text-align: center;
+      color: var(--text-primary);
+    }
+    
+    /* Textarea Customizing */
+    .free-textarea {
+      width: 100%;
+      min-height: 80px;
+      max-height: 200px;
+      background-color: var(--bg-app);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 14px;
+      color: var(--text-primary);
+      outline: none;
+      resize: none;
+      line-height: 1.5;
+      transition: all var(--transition-speed) var(--ease-func);
+    }
+    
+    .free-textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-light);
+    }
+    
+    /* Generate CTA Button */
+    .cta-btn {
+      background-color: var(--accent);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 12px;
+      padding: 16px 24px;
+      font-family: var(--font-heading);
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.3s var(--ease-func);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 4px 15px rgba(29, 158, 117, 0.3);
+    }
+    
+    .cta-btn:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+      box-shadow: 0 6px 20px rgba(29, 158, 117, 0.4);
+      transform: translateY(-2px);
+    }
+    
+    .cta-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    
+    .cta-btn:disabled {
+      background-color: var(--border-chip-unselected);
+      color: var(--text-muted);
+      cursor: not-allowed;
+      box-shadow: none;
+      opacity: 0.6;
+    }
+    
+    /* Shimmer effect for CTA button on hover */
+    .cta-btn::after {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%;
+      width: 50%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+      pointer-events: none;
+    }
+    
+    .cta-btn:hover:not(:disabled)::after {
+      left: 150%;
+      transition: left 0.8s ease-in-out;
+    }
+    
+    /* ==========================================
+       HERO COLLAPSE CONTAINER
+       ========================================== */
+    .hero-container-outer {
+      transition: max-height 0.6s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s ease;
+      max-height: 2000px;
+      overflow: hidden;
+    }
+    .hero-container-outer.collapsed {
+      max-height: 0;
+      opacity: 0;
+      padding: 0;
+      margin: 0;
+      pointer-events: none;
+    }
+    
+    /* ==========================================
+       STICKY TABS CONTAINER
+       ========================================== */
+    .tabs-container {
+      position: sticky;
+      top: 0; /* sticky sits under header if top is offset, but main-header is top: 0 height 70px.
+                 Let's make tabs-container sticky at top: 70px */
+      top: 70px;
+      z-index: 90;
+      background-color: var(--bg-app);
+      border-bottom: 1px solid var(--border-color);
+      transition: background-color 0.3s ease, border-bottom 0.3s ease;
+      padding: 10px 0;
+    }
+    
+    .tabs-wrapper {
+      max-width: 860px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    
+    .tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      padding: 12px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      position: relative;
+      transition: all var(--transition-speed) var(--ease-func);
+      border-radius: 8px;
+    }
+    
+    .tab-btn:hover {
+      background-color: var(--bg-card-hover);
+      color: var(--text-primary);
+    }
+    
+    .tab-btn.active {
+      color: var(--accent);
+      font-weight: 700;
+    }
+    
+    .tab-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: -10px;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background-color: var(--accent);
+      border-radius: 3px 3px 0 0;
+    }
+    
+    .tab-btn .tab-check {
+      position: absolute;
+      top: 4px;
+      right: 12px;
+      width: 14px;
+      height: 14px;
+      background-color: #2ECC71;
+      border-radius: 50%;
+      color: white;
+      font-size: 9px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: all 0.3s var(--ease-func);
+    }
+    
+    .tab-btn.completed .tab-check {
+      opacity: 1;
+      transform: scale(1);
+    }
+    
+    .tab-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+    
+    @media (min-width: 560px) {
+      .tab-btn {
+        flex-direction: row;
+        justify-content: center;
+        gap: 8px;
+        font-size: 14px;
+        padding: 14px 12px;
+      }
+      .tab-btn.active::after {
+        bottom: -10px;
+      }
+    }
+    
+    /* ==========================================
+       STEP CONTENTS WITH SLIDE/FADE ANIMATION
+       ========================================== */
+    .step-content {
+      display: none;
+      opacity: 0;
+      transform: translateY(12px);
+      padding-top: 32px;
+    }
+    
+    .step-content.active {
+      display: block;
+      animation: stepAnimateIn 300ms ease-out forwards;
+    }
+    
+    @keyframes stepAnimateIn {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    /* ==========================================
+       SHIMMER / SKELETON LOADERS
+       ========================================== */
+    .skeleton-block {
+      background: linear-gradient(90deg, var(--bg-card-hover) 25%, var(--border-color) 50%, var(--bg-card-hover) 75%);
+      background-size: 200% 100%;
+      animation: skeletonShimmer 1.5s infinite linear;
+      border-radius: 6px;
+    }
+    
+    @keyframes skeletonShimmer {
+      0% {
+        background-position: 200% 0;
+      }
+      100% {
+        background-position: -200% 0;
+      }
+    }
+    
+    /* Specific skeletons */
+    .sk-insight {
+      width: 100%;
+      height: 60px;
+      border-radius: 12px;
+      margin-bottom: 24px;
+    }
+    
+    .sk-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    
+    @media (max-width: 768px) {
+      .sk-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+    .sk-meal-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 24px;
+      height: 240px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    
+    .sk-line {
+      height: 14px;
+      width: 100%;
+    }
+    .sk-line.title {
+      height: 22px;
+      width: 70%;
+    }
+    .sk-line.sub {
+      height: 12px;
+      width: 90%;
+    }
+    .sk-line.short {
+      height: 12px;
+      width: 40%;
+    }
+    .sk-line.pill {
+      height: 26px;
+      width: 60px;
+      border-radius: 14px;
+    }
+    
+    .sk-pills-row {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .sk-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .sk-nut-sum {
+      height: 80px;
+      width: 100%;
+      border-radius: 12px;
+    }
+    
+    /* ==========================================
+       STEP 1: YOUR DAY (DASHBOARD)
+       ========================================== */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+    
+    .info-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: var(--shadow-soft);
+    }
+    
+    .info-card-title {
+      font-family: var(--font-heading);
+      font-size: 18px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--accent);
+    }
+    
+    .profile-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    
+    @media (max-width: 480px) {
+      .profile-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+    .profile-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 12px 16px;
+      background-color: var(--bg-app);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+    }
+    
+    .profile-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: bold;
+    }
+    
+    .profile-value {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    
+    .dashboard-status-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    
+    .status-step-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background-color: var(--bg-app);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+    }
+    
+    .status-step-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 500;
+    }
+    
+    .status-step-label svg {
+      width: 18px;
+      height: 18px;
+      color: var(--text-muted);
+    }
+    
+    .status-indicator {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 12px;
+      background-color: var(--bg-card-hover);
+      color: var(--text-secondary);
+    }
+    
+    .status-indicator.ready {
+      background-color: rgba(46, 204, 113, 0.15);
+      color: #2ECC71;
+    }
+    .status-indicator.loading {
+      background-color: rgba(241, 196, 15, 0.15);
+      color: #D4AC0D;
+      animation: pulse 1.5s infinite;
+    }
+    .status-indicator.error {
+      background-color: rgba(231, 76, 60, 0.15);
+      color: #E74C3C;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    
+    /* ==========================================
+       STEP 2: MEAL PLAN DETAILS
+       ========================================== */
+    .insight-banner {
+      background-color: var(--accent-light);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 24px;
+      animation: bannerSlideIn 0.4s var(--ease-func) forwards;
+    }
+    
+    @keyframes bannerSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .insight-icon {
+      color: var(--accent);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    
+    .insight-text {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+    
+    .meals-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    
+    @media (max-width: 768px) {
+      .meals-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+    .meal-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-soft);
+      transition: transform var(--transition-speed) var(--ease-func), box-shadow var(--transition-speed) var(--ease-func), background-color 0.3s ease;
+    }
+    
+    .meal-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+    }
+    
+    .meal-card.Breakfast::before { background-color: var(--color-breakfast); }
+    .meal-card.Lunch::before { background-color: var(--color-lunch); }
+    .meal-card.Dinner::before { background-color: var(--color-dinner); }
+    
+    .meal-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-card);
+    }
+    
+    .meal-type-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .meal-card.Breakfast .meal-type-label { color: var(--color-breakfast); }
+    .meal-card.Lunch .meal-type-label { color: var(--color-lunch); }
+    .meal-card.Dinner .meal-type-label { color: var(--color-dinner); }
+    
+    .meal-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      line-height: 1.3;
+      color: var(--text-primary);
+    }
+    
+    .meal-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+      min-height: 40px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    
+    .meal-stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+    
+    .stat-pill {
+      background-color: var(--bg-app);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    
+    .stat-pill svg {
+      width: 12px;
+      height: 12px;
+      color: var(--accent);
+    }
+    
+    .meal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: auto;
+      border-top: 1px solid var(--border-color);
+      padding-top: 14px;
+    }
+    
+    .difficulty-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 12px;
+    }
+    
+    .difficulty-badge.easy {
+      background-color: var(--diff-easy-bg);
+      color: var(--diff-easy-text);
+    }
+    
+    .difficulty-badge.medium {
+      background-color: var(--diff-medium-bg);
+      color: var(--diff-medium-text);
+    }
+    
+    .difficulty-badge.hard {
+      background-color: var(--diff-hard-bg);
+      color: var(--diff-hard-text);
+    }
+    
+    .swap-btn {
+      background: none;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: all var(--transition-speed) var(--ease-func);
+    }
+    
+    .swap-btn:hover {
+      background-color: var(--accent-light);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    
+    .swap-btn svg {
+      width: 12px;
+      height: 12px;
+      transition: transform var(--transition-speed) var(--ease-func);
+    }
+    
+    .swap-btn:hover svg {
+      transform: rotate(60deg);
+    }
+    
+    /* Shimmer card overlay for local swaps */
+    .swap-shimmer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-card);
+      z-index: 5;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    
+    /* Nutrition Summary Row */
+    .nutrition-summary-title {
+      font-family: var(--font-heading);
+      font-size: 16px;
+      margin-bottom: 12px;
+      color: var(--text-primary);
+    }
+    
+    .nutrition-summary-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    
+    @media (max-width: 600px) {
+      .nutrition-summary-row {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+    }
+    
+    .nutrition-metric-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      transition: background-color 0.3s ease;
+    }
+    
+    .nutrition-metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    
+    .nutrition-metric-value {
+      font-family: var(--font-heading);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    
+    /* ==========================================
+       STEP 3: GROCERIES SECTION
+       ========================================== */
+    .groceries-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+    
+    .sub-section-title {
+      font-family: var(--font-heading);
+      font-size: 18px;
+      margin-bottom: 16px;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    
+    /* List section header with dynamic cost counter */
+    .grocery-header-cost {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    
+    .grocery-cost-bold {
+      font-family: var(--font-heading);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 18px;
+      display: inline-block;
+      transition: transform 150ms var(--ease-func);
+    }
+    
+    .grocery-cost-bold.tick {
+      transform: scale(1.1);
+    }
+    
+    /* Grocery items list grid */
+    .grocery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    
+    @media (max-width: 768px) {
+      .grocery-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+    }
+    
+    .grocery-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: all var(--transition-speed) var(--ease-func), background-color 0.3s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+    
+    .grocery-card:hover {
+      background-color: var(--bg-card-hover);
+    }
+    
+    .grocery-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+    }
+    
+    /* Checkbox circle */
+    .circular-checkbox {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background-color: transparent;
+      transition: all var(--transition-speed) var(--ease-func);
+    }
+    
+    .grocery-card.checked .circular-checkbox {
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+    
+    .circular-checkbox svg {
+      width: 12px;
+      height: 12px;
+      color: white;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: all var(--transition-speed) var(--ease-func);
+    }
+    
+    .grocery-card.checked .circular-checkbox svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+    
+    .grocery-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: all var(--transition-speed) var(--ease-func);
+    }
+    
+    .grocery-card.checked .grocery-name {
+      text-decoration: line-through;
+      color: var(--text-muted);
+      opacity: 0.6;
+    }
+    
+    .grocery-card.owned .grocery-name {
+      text-decoration: line-through;
+      color: var(--text-muted);
+      opacity: 0.7;
+    }
+    
+    /* Category Badges */
+    .category-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    
+    .category-badge.Produce { background-color: var(--cat-produce); color: var(--cat-produce-text); }
+    .category-badge.Dairy { background-color: var(--cat-dairy); color: var(--cat-dairy-text); }
+    .category-badge.Grains { background-color: var(--cat-grains); color: var(--cat-grains-text); }
+    .category-badge.Spices { background-color: var(--cat-spices); color: var(--cat-spices-text); }
+    .category-badge.Protein { background-color: var(--cat-protein); color: var(--cat-protein-text); }
+    .category-badge.Other { background-color: var(--cat-other); color: var(--cat-other-text); }
+    
+    .grocery-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    
+    .grocery-qty {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+    
+    .grocery-cost {
+      font-size: 13px;
+      color: var(--text-muted);
+      width: 48px;
+      text-align: right;
+    }
+    
+    .have-badge {
+      background-color: rgba(46, 204, 113, 0.15);
+      color: #2ECC71;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 20px;
+      margin-left: 6px;
+    }
+    
+    /* 2nd sub-section: Substitutions Panel */
+    .substitutions-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    
+    .sub-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      transition: background-color 0.3s ease;
+    }
+    
+    .sub-flow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 500;
+    }
+    
+    .sub-orig {
+      color: var(--text-muted);
+      text-decoration: line-through;
+    }
+    
+    .sub-arrow {
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+    }
+    
+    .sub-repl {
+      color: var(--accent);
+      font-weight: 600;
+    }
+    
+    .sub-reason {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    
+    .sub-badge {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 20px;
+      text-transform: uppercase;
+    }
+    
+    .sub-badge.budget { background-color: rgba(46, 204, 113, 0.12); color: #27AE60; }
+    .sub-badge.dietary { background-color: rgba(155, 89, 182, 0.12); color: #8E44AD; }
+    .sub-badge.availability { background-color: rgba(230, 126, 34, 0.12); color: #D35400; }
+    
+    .sub-saves {
+      position: absolute;
+      bottom: 14px;
+      right: 16px;
+      background-color: var(--accent);
+      color: white;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    
+    /* 3rd sub-section: Budget Feasibility Display */
+    .feasibility-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: var(--shadow-soft);
+      transition: background-color 0.3s ease;
+    }
+    
+    .feasibility-totals {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    
+    .feasibility-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    
+    .feasibility-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: bold;
+    }
+    
+    .feasibility-val {
+      font-family: var(--font-heading);
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    
+    .feasibility-val.primary {
+      color: var(--text-primary);
+    }
+    .feasibility-val.secondary {
+      color: var(--text-secondary);
+      font-size: 20px;
+    }
+    
+    /* Animated Progress Bar */
+    .progress-bar-bg {
+      height: 10px;
+      background-color: var(--border-color);
+      border-radius: 5px;
+      overflow: hidden;
+      width: 100%;
+    }
+    
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%; /* animates on load */
+      background-color: var(--accent);
+      border-radius: 5px;
+      transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.4s ease;
+    }
+    
+    .progress-bar-fill.over {
+      background-color: #E74C3C;
+    }
+    
+    .feasibility-tip {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      border-left: 2px solid var(--accent);
+      padding-left: 12px;
+      line-height: 1.4;
+    }
+    
+    .feasibility-tip.over {
+      border-left-color: #E74C3C;
+    }
+    
+    /* ==========================================
+       STEP 4: TO-DO LIST SECTION
+       ========================================== */
+    .todos-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    
+    .todo-summary-strip {
+      display: flex;
+      justify-content: space-between;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px 20px;
+      font-weight: 600;
+      font-size: 14px;
+      box-shadow: var(--shadow-soft);
+      transition: background-color 0.3s ease;
+    }
+    
+    .todo-summary-count {
+      color: var(--text-primary);
+    }
+    
+    .todo-summary-remaining {
+      color: var(--accent);
+    }
+    
+    .todo-list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    
+    .todo-row {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: all 200ms ease, background-color 0.3s ease;
+      position: relative;
+    }
+    
+    /* Left boundary border based on task type */
+    .todo-row::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      border-radius: 12px 0 0 12px;
+    }
+    .todo-row.prep::after { background-color: var(--border-prep); }
+    .todo-row.active-cook::after { background-color: var(--border-active); }
+    .todo-row.passive::after { background-color: var(--border-passive); }
+    .todo-row.cleanup::after { background-color: var(--border-cleanup); }
+    
+    .todo-row.completed {
+      opacity: 0.5;
+    }
+    
+    .todo-main-content {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+    }
+    
+    .todo-checkbox-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    
+    .todo-timestamp {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      width: 55px;
+      flex-shrink: 0;
+      letter-spacing: 0.02em;
+    }
+    
+    .todo-text {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+      flex: 1;
+      transition: all 200ms ease;
+    }
+    
+    .todo-row.completed .todo-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+    
+    .todo-badges-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    
+    .duration-chip {
+      background-color: var(--bg-app);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    
+    .duration-chip svg {
+      width: 10px;
+      height: 10px;
+    }
+    
+    .meal-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .meal-badge.Breakfast { background-color: rgba(230, 126, 34, 0.15); color: var(--color-breakfast); }
+    .meal-badge.Lunch { background-color: rgba(29, 158, 117, 0.15); color: var(--color-lunch); }
+    .meal-badge.Dinner { background-color: rgba(92, 107, 192, 0.15); color: var(--color-dinner); }
+    .meal-badge.Prep { background-color: rgba(127, 140, 141, 0.15); color: var(--color-prep); }
+    
+    /* Tip Drawer */
+    .tip-pill {
+      background: none;
+      border: 1px solid var(--accent-light-border);
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      width: fit-content;
+      margin-left: 89px; /* aligns with task text */
+      transition: all var(--transition-speed) var(--ease-func);
+    }
+    
+    .tip-pill:hover {
+      background-color: var(--accent);
+      color: white;
+    }
+    
+    .tip-pill svg {
+      width: 10px;
+      height: 10px;
+    }
+    
+    .tip-drawer {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 250ms ease-out;
+      margin-left: 89px;
+    }
+    
+    .tip-drawer.expanded {
+      max-height: 100px;
+    }
+    
+    .tip-drawer-content {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      background-color: var(--accent-light);
+      border-left: 2px solid var(--accent);
+      padding: 8px 12px;
+      border-radius: 0 6px 6px 0;
+      margin-top: 4px;
+      display: inline-block;
+    }
+    
+    /* Time breakdown cards */
+    .time-breakdown-title {
+      font-family: var(--font-heading);
+      font-size: 16px;
+      margin-bottom: 12px;
+      color: var(--text-primary);
+    }
+    
+    .time-breakdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    
+    @media (max-width: 768px) {
+      .time-breakdown-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+    }
+    
+    .time-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      transition: background-color 0.3s ease;
+    }
+    
+    .time-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    
+    .time-value {
+      font-family: var(--font-heading);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    
+    .kitchen-tip-banner {
+      font-style: italic;
+      color: var(--accent);
+      font-size: 14px;
+      text-align: center;
+      padding: 12px;
+      background-color: var(--accent-light);
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+    
+    /* Reset Button Centering */
+    .reset-btn-wrapper {
+      display: flex;
+      justify-content: center;
+      margin-top: 40px;
+      border-top: 1px solid var(--border-color);
+      padding-top: 32px;
+    }
+    
+    .reset-btn {
+      background: none;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      border-radius: 10px;
+      padding: 12px 24px;
+      font-family: var(--font-heading);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition-speed) var(--ease-func);
+    }
+    
+    .reset-btn:hover {
+      background-color: var(--accent);
+      color: white;
+      box-shadow: 0 4px 12px rgba(29, 158, 117, 0.2);
+    }
+    
+    .reset-btn:active {
+      transform: scale(0.97);
+    }
+    
+    /* ==========================================
+       ERROR INDICATION BANNER
+       ========================================== */
+    .error-container {
+      background-color: rgba(231, 76, 60, 0.08);
+      border: 1px dashed #E74C3C;
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+    
+    .error-msg {
+      font-size: 14px;
+      color: #C0392B;
+      font-weight: 500;
+    }
+    
+    body.dark .error-msg {
+      color: #E74C3C;
+    }
+    
+    .retry-btn {
+      background-color: #E74C3C;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 150ms ease;
+    }
+    
+    .retry-btn:hover {
+      background-color: #C0392B;
+    }
+    
+    /* ==========================================
+       MODAL OVERLAY (API KEY SETUP)
+       ========================================== */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 250ms ease;
+    }
+    
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+    
+    .modal-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 28px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: var(--shadow-card);
+      transform: translateY(20px);
+      transition: transform 250ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    
+    .modal-overlay.active .modal-card {
+      transform: translateY(0);
+    }
+    
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    
+    .modal-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    
+    .modal-close {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color var(--transition-speed) ease;
+    }
+    
+    .modal-close:hover {
+      color: var(--text-primary);
+    }
+    
+    .modal-close svg {
+      width: 20px;
+      height: 20px;
+    }
+    
+    .modal-body {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    
+    .modal-input-field {
+      width: 100%;
+      background-color: var(--bg-app);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color var(--transition-speed) ease;
+    }
+    
+    .modal-input-field:focus {
+      border-color: var(--accent);
+    }
+    
+    .modal-info-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+    
+    .modal-info-text a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    
+    .modal-info-text a:hover {
+      text-decoration: underline;
+    }
+    
+    .modal-footer {
+      margin-top: 24px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+    }
+    
+    .btn-secondary {
+      background-color: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition-speed) ease;
+    }
+    
+    .btn-secondary:hover {
+      background-color: var(--bg-card-hover);
+    }
+    
+    .btn-primary {
+      background-color: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition-speed) ease;
+    }
+    
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+    }
+    
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    
+    .toggle-switch-wrapper {
+      position: relative;
+      width: 44px;
+      height: 24px;
+    }
+    
+    .toggle-checkbox {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: var(--border-color);
+      transition: .3s;
+      border-radius: 24px;
+    }
+    
+    .toggle-slider:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 4px;
+      bottom: 4px;
+      background-color: white;
+      transition: .3s;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    
+    .toggle-checkbox:checked + .toggle-slider {
+      background-color: var(--accent);
+    }
+    
+    .toggle-checkbox:checked + .toggle-slider:before {
+      transform: translateX(20px);
+    }
+    
+    /* Config Banner on Main Screen */
+    .config-banner {
+      background-color: var(--accent-light);
+      border: 1px solid var(--accent-light-border);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    
+    .config-banner-btn {
+      background: none;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all var(--transition-speed) ease;
+    }
+    
+    .config-banner-btn:hover {
+      background-color: var(--accent);
+      color: white;
+    }
+  </style>
+</head>
+<body class="dark"> <!-- default to dark mode as requested -->
+
+  <!-- ==========================================
+       STICKY APP HEADER
+       ========================================== -->
+  <header class="main-header">
+    <div class="header-content">
+      <div class="logo" id="header-logo">
+        <!-- Chef Hat SVG -->
+        <svg viewBox="0 0 24 24">
+          <path d="M6 18V6a4 4 0 0 1 8 0v12" />
+          <path d="M18 18V9a3 3 0 0 0-6 0v9" />
+          <path d="M3 18h18a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1Z" />
+          <path d="M12 6V3" />
+        </svg>
+        <span>MealMind</span>
+      </div>
+      <div class="header-actions">
+        <!-- Settings button -->
+        <button class="icon-btn" id="settings-toggle-btn" title="API Settings">
+          <!-- Key SVG -->
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 1.5 1.5M15.5 7.5 14 6" />
+          </svg>
+        </button>
+        <!-- Dark / Light Mode Switcher -->
+        <button class="icon-btn theme-toggle" id="theme-toggle-btn" title="Toggle Mode">
+          <!-- Sun SVG -->
+          <svg class="sun-icon" viewBox="0 0 24 24" width="18" height="18">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <!-- Moon SVG -->
+          <svg class="moon-icon" viewBox="0 0 24 24" width="18" height="18">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==========================================
+       MAIN CONTENT CONTAINER
+       ========================================== */ -->
+  <main class="app-container">
+    
+    <!-- API Status Warning Banner -->
+    <div class="config-banner" id="demo-mode-banner" style="display: none;">
+      <span>Running in <strong>Demo Mode (Mock Data)</strong>. Key not set or proxy active.</span>
+      <button class="config-banner-btn" id="config-banner-settings-btn">Setup API Key</button>
+    </div>
+
+    <!-- ==========================================
+         HERO INPUTS SECTION
+         ========================================== -->
+    <div class="hero-container-outer" id="hero-container">
+      <section class="hero-section">
+        
+        <div class="hero-heading-wrapper">
+          <h1 class="hero-title">What's cooking today?</h1>
+          <p class="hero-subtitle">Tell us about your day and we'll plan every meal, every ingredient, and every kitchen task.</p>
+        </div>
+        
+        <div class="input-card">
+          <!-- Row 1: Day Type Chips -->
+          <div class="input-group">
+            <label class="input-label">
+              Day Context
+            </label>
+            <div class="chips-row" id="day-type-chips">
+              <button class="chip" data-val="Busy Weekday">
+                <!-- Briefcase Icon -->
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                Busy Weekday
+              </button>
+              <button class="chip" data-val="Relaxed Weekend">
+                <!-- Coffee Icon -->
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+                Relaxed Weekend
+              </button>
+              <button class="chip" data-val="Work From Home">
+                <!-- Home Laptop Icon -->
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                Work From Home
+              </button>
+              <button class="chip" data-val="Fitness Day">
+                <!-- Heart / Dumbbell Icon -->
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                Fitness Day
+              </button>
+              <button class="chip" data-val="Family Gathering">
+                <!-- Users Icon -->
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                Family Gathering
+              </button>
+              <button class="chip" data-val="Date Night">
+                <!-- Wine glass Icon -->
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22h8"/><path d="M12 11v11"/><path d="M19 8a7 7 0 0 0-14 0c0 2 1 3.5 3 5.5h8c2-2 3-3.5 3-5.5z"/><path d="M5 8h14"/></svg>
+                Date Night
+              </button>
+            </div>
+          </div>
+          
+          <!-- Row 2: Dietary Preferences -->
+          <div class="input-group">
+            <label class="input-label">
+              Dietary Preferences
+            </label>
+            <div class="chips-row" id="diet-preference-chips">
+              <button class="chip" data-val="Vegetarian">Vegetarian</button>
+              <button class="chip" data-val="Vegan">Vegan</button>
+              <button class="chip" data-val="Gluten-Free">Gluten-Free</button>
+              <button class="chip" data-val="High-Protein">High-Protein</button>
+              <button class="chip" data-val="Low-Carb">Low-Carb</button>
+              <button class="chip" data-val="Jain">Jain</button>
+              <button class="chip" data-val="Keto">Keto</button>
+              <button class="chip selected" data-val="No Restriction">No Restriction</button>
+            </div>
+          </div>
+          
+          <!-- Row 3: Cuisine Preference -->
+          <div class="input-group">
+            <label class="input-label">
+              Cuisine Preference
+            </label>
+            <div class="chips-row" id="cuisine-chips">
+              <button class="chip selected" data-val="Indian">Indian</button>
+              <button class="chip" data-val="South Indian">South Indian</button>
+              <button class="chip" data-val="Mediterranean">Mediterranean</button>
+              <button class="chip" data-val="Asian">Asian</button>
+              <button class="chip" data-val="Mexican">Mexican</button>
+              <button class="chip" data-val="Continental">Continental</button>
+              <button class="chip" data-val="Pan-Indian">Pan-Indian</button>
+            </div>
+          </div>
+          
+          <!-- Row 4: Grid (Budget & Skill) -->
+          <div class="form-grid-2">
+            <!-- Budget Slider -->
+            <div class="input-group">
+              <label class="input-label">Daily Budget (INR)</label>
+              <div class="slider-wrapper">
+                <input type="range" class="budget-slider" id="budget-slider" min="150" max="2000" step="50" value="750">
+                <div class="slider-tooltip" id="budget-tooltip">₹750</div>
+              </div>
+              <div class="slider-limits">
+                <span>₹150</span>
+                <span>₹2000</span>
+              </div>
+            </div>
+            
+            <!-- Cooking Skill Dropdown -->
+            <div class="input-group">
+              <label class="input-label">Cooking Skill</label>
+              <select class="skill-select" id="skill-select">
+                <option value="Beginner">Beginner</option>
+                <option value="Home Cook" selected>Home Cook</option>
+                <option value="Advanced">Advanced Cook</option>
+              </select>
+            </div>
+          </div>
+          
+          <!-- Row 5: Family Size Stepper -->
+          <div class="input-group">
+            <div class="stepper-container">
+              <span class="input-label" style="margin-bottom:0;">Cooking for:</span>
+              <div class="stepper">
+                <button class="stepper-btn" id="stepper-minus" type="button">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                </button>
+                <span class="stepper-value" id="stepper-value">2</span>
+                <button class="stepper-btn" id="stepper-plus" type="button">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                </button>
+              </div>
+              <span class="input-label" style="font-weight: 400; color: var(--text-secondary);" id="stepper-label-suffix">people</span>
+            </div>
+          </div>
+          
+          <!-- Row 6: Free Text Leftovers/Allergies -->
+          <div class="input-group">
+            <label class="input-label">Allergies, Leftovers or Custom Requests</label>
+            <textarea class="free-textarea" id="free-text" placeholder="Any leftovers, allergies, or special requests? (e.g. I have leftover rice and paneer, no onions please)"></textarea>
+          </div>
+          
+          <!-- CTA Button -->
+          <button class="cta-btn" id="generate-btn" disabled>
+            <!-- Sparkles SVG -->
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275Z"/>
+            </svg>
+            <span>Generate My Day's Plan</span>
+          </button>
+          
+        </div>
+      </section>
+    </div>
+
+    <!-- ==========================================
+         STICKY STEPS PROGRESS TAB BAR
+         ========================================== -->
+    <div class="tabs-container" id="tabs-container" style="display: none;">
+      <div class="tabs-wrapper">
+        <button class="tab-btn active" data-tab="your-day">
+          <!-- Calendar Icon -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Your Day</span>
+          <span class="tab-check">✓</span>
+        </button>
+        <button class="tab-btn" data-tab="meal-plan">
+          <!-- Cooking Pot Icon -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M4 8h16"/><path d="M9 3v5"/><path d="M15 3v5"/></svg>
+          <span>Meal Plan</span>
+          <span class="tab-check">✓</span>
+        </button>
+        <button class="tab-btn" data-tab="groceries">
+          <!-- Shopping Cart Icon -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+          <span>Groceries</span>
+          <span class="tab-check">✓</span>
+        </button>
+        <button class="tab-btn" data-tab="todo-list">
+          <!-- Clipboard Checklist Icon -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+          <span>To-Do List</span>
+          <span class="tab-check">✓</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         STEP 1 CONTENT: YOUR DAY
+         ========================================== -->
+    <div class="step-content" id="step-your-day">
+      <div class="dashboard-grid">
+        <!-- Dashboard Profile -->
+        <div class="info-card">
+          <h3 class="info-card-title">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg>
+            Your Profile For Today
+          </h3>
+          <div class="profile-grid">
+            <div class="profile-item">
+              <span class="profile-label">Day Schedule</span>
+              <span class="profile-value" id="summary-day-type">-</span>
+            </div>
+            <div class="profile-item">
+              <span class="profile-label">Diet Preferences</span>
+              <span class="profile-value" id="summary-diet">-</span>
+            </div>
+            <div class="profile-item">
+              <span class="profile-label">Cuisine</span>
+              <span class="profile-value" id="summary-cuisine">-</span>
+            </div>
+            <div class="profile-item">
+              <span class="profile-label">Family Size</span>
+              <span class="profile-value" id="summary-family">-</span>
+            </div>
+            <div class="profile-item">
+              <span class="profile-label">Daily Budget</span>
+              <span class="profile-value" id="summary-budget">-</span>
+            </div>
+            <div class="profile-item">
+              <span class="profile-label">Skill Level</span>
+              <span class="profile-value" id="summary-skill">-</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Planning progress & states -->
+        <div class="info-card">
+          <h3 class="info-card-title">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
+            Plan Generation Progress
+          </h3>
+          <div class="dashboard-status-list">
+            <div class="status-step-row">
+              <div class="status-step-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h20"/><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M4 8h16"/></svg>
+                Meal Plan Strategy
+              </div>
+              <span class="status-indicator" id="status-meal">Waiting</span>
+            </div>
+            <div class="status-step-row">
+              <div class="status-step-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+                Groceries & Substitutions
+              </div>
+              <span class="status-indicator" id="status-groceries">Waiting</span>
+            </div>
+            <div class="status-step-row">
+              <div class="status-step-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+                Kitchen To-Do Timeline
+              </div>
+              <span class="status-indicator" id="status-todo">Waiting</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         STEP 2 CONTENT: MEAL PLAN
+         ========================================== -->
+    <div class="step-content" id="step-meal-plan">
+      <!-- Loading Skeleton for Meal Plan -->
+      <div id="meal-plan-loading" class="step-loading-state">
+        <div class="skeleton-block sk-insight"></div>
+        <div class="sk-grid">
+          <div class="sk-meal-card">
+            <div class="skeleton-block sk-line title"></div>
+            <div class="skeleton-block sk-line sub"></div>
+            <div class="sk-pills-row">
+              <div class="skeleton-block sk-line pill"></div>
+              <div class="skeleton-block sk-line pill"></div>
+              <div class="skeleton-block sk-line pill"></div>
+            </div>
+            <div class="sk-footer">
+              <div class="skeleton-block sk-line short" style="width:50px;"></div>
+              <div class="skeleton-block sk-line short" style="width:70px;"></div>
+            </div>
+          </div>
+          <div class="sk-meal-card">
+            <div class="skeleton-block sk-line title"></div>
+            <div class="skeleton-block sk-line sub"></div>
+            <div class="sk-pills-row">
+              <div class="skeleton-block sk-line pill"></div>
+              <div class="skeleton-block sk-line pill"></div>
+              <div class="skeleton-block sk-line pill"></div>
+            </div>
+            <div class="sk-footer">
+              <div class="skeleton-block sk-line short" style="width:50px;"></div>
+              <div class="skeleton-block sk-line short" style="width:70px;"></div>
+            </div>
+          </div>
+          <div class="sk-meal-card">
+            <div class="skeleton-block sk-line title"></div>
+            <div class="skeleton-block sk-line sub"></div>
+            <div class="sk-pills-row">
+              <div class="skeleton-block sk-line pill"></div>
+              <div class="skeleton-block sk-line pill"></div>
+              <div class="skeleton-block sk-line pill"></div>
+            </div>
+            <div class="sk-footer">
+              <div class="skeleton-block sk-line short" style="width:50px;"></div>
+              <div class="skeleton-block sk-line short" style="width:70px;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="skeleton-block sk-nut-sum"></div>
+      </div>
+      
+      <!-- Loaded Meal Plan View -->
+      <div id="meal-plan-loaded" style="display: none;">
+        <div class="insight-banner">
+          <div class="insight-icon">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A5 5 0 0 0 8 8c0 1 .3 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>
+            </svg>
+          </div>
+          <span class="insight-text" id="insight-banner-text">Loading insights...</span>
+        </div>
+        
+        <div class="meals-grid" id="meals-card-container">
+          <!-- Meal cards rendered dynamically -->
+        </div>
+
+        <div style="margin-top: 36px;">
+          <h3 class="nutrition-summary-title">Daily Nutrition Total Targets</h3>
+          <div class="nutrition-summary-row">
+            <div class="nutrition-metric-card">
+              <div class="nutrition-metric-label">Calories</div>
+              <div class="nutrition-metric-value" id="nut-cal">-</div>
+            </div>
+            <div class="nutrition-metric-card">
+              <div class="nutrition-metric-label">Protein</div>
+              <div class="nutrition-metric-value" id="nut-prot">-</div>
+            </div>
+            <div class="nutrition-metric-card">
+              <div class="nutrition-metric-label">Carbs</div>
+              <div class="nutrition-metric-value" id="nut-carb">-</div>
+            </div>
+            <div class="nutrition-metric-card">
+              <div class="nutrition-metric-label">Fats</div>
+              <div class="nutrition-metric-value" id="nut-fat">-</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         STEP 3 CONTENT: GROCERIES
+         ========================================== -->
+    <div class="step-content" id="step-groceries">
+      <!-- Loading Skeleton for Groceries -->
+      <div id="groceries-loading" class="step-loading-state">
+        <div class="skeleton-block sk-insight" style="height:35px; width:200px; margin-bottom:16px;"></div>
+        <div class="sk-grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 30px;">
+          <div class="skeleton-block" style="height:50px;"></div>
+          <div class="skeleton-block" style="height:50px;"></div>
+          <div class="skeleton-block" style="height:50px;"></div>
+          <div class="skeleton-block" style="height:50px;"></div>
+        </div>
+        <div class="skeleton-block sk-insight" style="height:35px; width:200px; margin-bottom:16px;"></div>
+        <div class="skeleton-block" style="height:120px; width:100%; border-radius:12px; margin-bottom: 30px;"></div>
+        <div class="skeleton-block" style="height:100px; width:100%; border-radius:16px;"></div>
+      </div>
+
+      <!-- Loaded Groceries View -->
+      <div id="groceries-loaded" style="display: none;" class="groceries-layout">
+        <!-- List Section -->
+        <div>
+          <div class="sub-section-title">
+            <span>Ingredients Checklist</span>
+            <span class="grocery-header-cost">
+              Needed Today: <span class="grocery-cost-bold" id="grocery-run-total">₹0</span>
+            </span>
+          </div>
+          <div class="grocery-grid" id="groceries-list-container">
+            <!-- Grocery cards rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Substitutions Section -->
+        <div>
+          <div class="sub-section-title">Smart Substitutions</div>
+          <div class="substitutions-list" id="substitutions-container">
+            <!-- Substitution cards rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Budget Feasibility Section -->
+        <div>
+          <div class="sub-section-title">Budget Allocation</div>
+          <div class="feasibility-card">
+            <div class="feasibility-totals">
+              <div class="feasibility-col">
+                <span class="feasibility-label">Estimated cost</span>
+                <span class="feasibility-val primary" id="budget-est-cost">₹0</span>
+              </div>
+              <div class="feasibility-col" style="align-items: flex-end;">
+                <span class="feasibility-label">Your Budget</span>
+                <span class="feasibility-val secondary" id="budget-user-limit">₹0</span>
+              </div>
+            </div>
+            
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill" id="budget-progress-fill"></div>
+            </div>
+            
+            <div class="feasibility-tip" id="budget-tip-text">
+              Loading budget advisory...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         STEP 4 CONTENT: TO-DO LIST
+         ========================================== -->
+    <div class="step-content" id="step-todo-list">
+      <!-- Loading Skeleton for To-Do List -->
+      <div id="todos-loading" class="step-loading-state">
+        <div class="skeleton-block sk-insight" style="height:50px; margin-bottom:16px;"></div>
+        <div style="display:flex; flex-direction:column; gap:12px; margin-bottom: 24px;">
+          <div class="skeleton-block" style="height:60px;"></div>
+          <div class="skeleton-block" style="height:60px;"></div>
+          <div class="skeleton-block" style="height:60px;"></div>
+        </div>
+        <div class="skeleton-block sk-nut-sum"></div>
+      </div>
+
+      <!-- Loaded To-Do View -->
+      <div id="todos-loaded" style="display: none;" class="todos-layout">
+        <!-- Summary Strip -->
+        <div class="todo-summary-strip">
+          <span class="todo-summary-count" id="todo-total-tasks">Total Tasks: 0</span>
+          <span class="todo-summary-remaining" id="todo-remaining-tasks">0 tasks remaining</span>
+        </div>
+
+        <!-- Task Timeline Stack -->
+        <div class="todo-list-stack" id="todos-container">
+          <!-- Timeline tasks rendered dynamically -->
+        </div>
+
+        <!-- Time Breakdown section -->
+        <div style="margin-top: 16px;">
+          <h3 class="time-breakdown-title">Cooking Time Allocation</h3>
+          <div class="time-breakdown-grid">
+            <div class="time-card">
+              <div class="time-label">Breakfast</div>
+              <div class="time-value" id="time-breakfast">-</div>
+            </div>
+            <div class="time-card">
+              <div class="time-label">Lunch</div>
+              <div class="time-value" id="time-lunch">-</div>
+            </div>
+            <div class="time-card">
+              <div class="time-label">Dinner</div>
+              <div class="time-value" id="time-dinner">-</div>
+            </div>
+            <div class="time-card">
+              <div class="time-label">Total Active</div>
+              <div class="time-value" id="time-active">-</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kitchen tip banner -->
+        <div class="kitchen-tip-banner" id="kitchen-tip-banner-text">
+          -
+        </div>
+
+        <!-- Plan Another Day button wrapper -->
+        <div class="reset-btn-wrapper">
+          <button class="reset-btn" id="plan-another-day-btn">
+            Plan Another Day
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ==========================================
+       SETTINGS MODAL (API KEY SETUP)
+       ========================================== -->
+  <div class="modal-overlay" id="settings-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">API Settings</h3>
+        <button class="modal-close" id="modal-close-btn" title="Close Settings">
+          <!-- Close SVG -->
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        
+        <!-- Toggle Demo Mode -->
+        <div class="toggle-row">
+          <div>
+            <div style="font-size:14px; font-weight:600;">Demo Mode (Mock Data)</div>
+            <div class="modal-info-text">Runs fully locally without Claude API requests.</div>
+          </div>
+          <div class="toggle-switch-wrapper">
+            <input type="checkbox" id="settings-demo-toggle" class="toggle-checkbox" checked>
+            <label for="settings-demo-toggle" class="toggle-slider"></label>
+          </div>
+        </div>
+
+        <!-- API Key Input -->
+        <div class="input-group" id="api-key-group">
+          <label class="input-label">Anthropic API Key</label>
+          <input type="password" class="modal-input-field" id="settings-api-key" placeholder="sk-ant-...">
+          <div class="modal-info-text">
+            Key is stored locally in your browser's <code>localStorage</code>.
+          </div>
+        </div>
+
+        <!-- Custom API Proxy / Endpoint -->
+        <div class="input-group" id="api-endpoint-group">
+          <label class="input-label">Claude Messages Endpoint</label>
+          <input type="text" class="modal-input-field" id="settings-api-endpoint" value="https://api.anthropic.com/v1/messages">
+          <div class="modal-info-text">
+            Modify if utilizing a local CORS proxy or server wrapper. Direct calls from browsers are typically blocked by Anthropic CORS policies.
+          </div>
+        </div>
+        
+        <!-- Custom Claude Model -->
+        <div class="input-group" id="api-model-group">
+          <label class="input-label">Model Designation</label>
+          <input type="text" class="modal-input-field" id="settings-api-model" value="claude-sonnet-4-20250514">
+        </div>
+      </div>
+      
+      <div class="modal-footer">
+        <button class="btn-secondary" id="settings-cancel-btn">Cancel</button>
+        <button class="btn-primary" id="settings-save-btn">Save Configurations</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       APPLICATION LOGIC (VANILLA JS)
+       ========================================== -->
+  <script>
+    // ==========================================
+    // MOCK DATA ENGINE (Realistic Fallback)
+    // ==========================================
+    const MOCK_RECIPES = {
+      "Indian": {
+        Breakfast: {
+          name: "Masala Poha & Sprouts Salad",
+          description: "Flattened rice tempered with mustard seeds, turmeric, and peanuts, served alongside crunchy sprouted moong salad.",
+          prepTime: "15 mins", cookTime: "10 mins", calories: 380, protein: "12g", difficulty: "Easy"
+        },
+        Lunch: {
+          name: "Paneer Makhani with Jeera Rice",
+          description: "Soft paneer cubes simmered in a luscious tomato-cashew gravy, paired with aromatic cumin-tempered basmati rice.",
+          prepTime: "20 mins", cookTime: "25 mins", calories: 720, protein: "22g", difficulty: "Medium"
+        },
+        Dinner: {
+          name: "Dal Tadka with Whole Wheat Roti",
+          description: "Creamy yellow lentils tempered with ghee, garlic, and cumin, served with freshly puffed, soft whole wheat flatbreads.",
+          prepTime: "15 mins", cookTime: "20 mins", calories: 510, protein: "18g", difficulty: "Easy"
+        }
+      },
+      "South Indian": {
+        Breakfast: {
+          name: "Rava Upma with Coconut Chutney",
+          description: "Roasted semolina cooked to a soft consistency with mustard seeds, green chilies, and curry leaves, topped with grated coconut.",
+          prepTime: "10 mins", cookTime: "15 mins", calories: 340, protein: "8g", difficulty: "Easy"
+        },
+        Lunch: {
+          name: "Sambar Rice with Potato Podimas",
+          description: "Traditional lentil-vegetable rice dish spiced with homemade sambar powder, served with spicy crumbled roasted potatoes.",
+          prepTime: "20 mins", cookTime: "30 mins", calories: 650, protein: "14g", difficulty: "Medium"
+        },
+        Dinner: {
+          name: "Ragi Dosa with Onion Tomato Chutney",
+          description: "Crispy, nutrient-dense finger millet crepes served with a tangy, roasted onion and tomato relish.",
+          prepTime: "10 mins", cookTime: "15 mins", calories: 420, protein: "11g", difficulty: "Easy"
+        }
+      },
+      "Mediterranean": {
+        Breakfast: {
+          name: "Shakshuka with Crusty Sourdough",
+          description: "Eggs poached gently in a spiced, simmering bell pepper and tomato sauce, garnished with fresh cilantro and feta cheese.",
+          prepTime: "15 mins", cookTime: "15 mins", calories: 450, protein: "19g", difficulty: "Medium"
+        },
+        Lunch: {
+          name: "Greek Chickpea Salad & Hummus Wrap",
+          description: "Crisp salad loaded with chickpeas, cucumbers, olives, and feta, wrapped in warm flatbread with creamy garlic hummus spread.",
+          prepTime: "15 mins", cookTime: "10 mins", calories: 580, protein: "16g", difficulty: "Easy"
+        },
+        Dinner: {
+          name: "Lemon Herb Baked Salmon (or Tofu) with Quinoa",
+          description: "Perfectly seasoned fillet baked in foil with lemon zest and dill, served on a bed of fluffy, herb-tossed organic quinoa.",
+          prepTime: "15 mins", cookTime: "20 mins", calories: 610, protein: "34g", difficulty: "Medium"
+        }
+      },
+      "Asian": {
+        Breakfast: {
+          name: "Savory Ginger Oats Congee",
+          description: "Warm, slow-cooked rolled oats soup seasoned with fresh ginger, soy sauce, green onions, and a soft-boiled egg.",
+          prepTime: "5 mins", cookTime: "15 mins", calories: 310, protein: "11g", difficulty: "Easy"
+        },
+        Lunch: {
+          name: "Thai Green Curry with Jasmine Rice",
+          description: "Rich, fragrant curry with coconut milk, lemongrass, sweet basil, and seasonal vegetables, served over steamed jasmine rice.",
+          prepTime: "25 mins", cookTime: "20 mins", calories: 680, protein: "15g", difficulty: "Medium"
+        },
+        Dinner: {
+          name: "Stir-Fried Hakka Noodles with Teriyaki Glazed Paneer",
+          description: "Wok-tossed wheat noodles loaded with julienned vegetables, paired with sweet-and-savory teriyaki paneer cubes.",
+          prepTime: "15 mins", cookTime: "15 mins", calories: 590, protein: "20g", difficulty: "Medium"
+        }
+      },
+      "Mexican": {
+        Breakfast: {
+          name: "Huevos Rancheros on Corn Tortillas",
+          description: "Sunny-side-up eggs served over lightly fried corn tortillas, topped with warm pico de gallo, black beans, and sliced avocado.",
+          prepTime: "15 mins", cookTime: "10 mins", calories: 410, protein: "16g", difficulty: "Easy"
+        },
+        Lunch: {
+          name: "Burrito Bowl with Cilantro Lime Rice",
+          description: "Hearty bowl featuring brown rice, seasoned black beans, grilled sweet corn, fresh salsa, guacamole, and sour cream.",
+          prepTime: "20 mins", cookTime: "15 mins", calories: 640, protein: "18g", difficulty: "Easy"
+        },
+        Dinner: {
+          name: "Veggie Fajitas with Warm Tortillas",
+          description: "Sizzling bell peppers, onions, and mushrooms seasoned with cumin and chili, served with cheese and soft flour tortillas.",
+          prepTime: "15 mins", cookTime: "15 mins", calories: 530, protein: "13g", difficulty: "Easy"
+        }
+      },
+      "Continental": {
+        Breakfast: {
+          name: "Avocado Toast with Poached Eggs",
+          description: "Crushed avocado seasoned with sea salt and chili flakes on artisanal toast, topped with perfectly runny poached eggs.",
+          prepTime: "10 mins", cookTime: "8 mins", calories: 430, protein: "18g", difficulty: "Easy"
+        },
+        Lunch: {
+          name: "Wild Mushroom Risotto",
+          description: "Creamy, slow-stirred arborio rice cooked with dynamic mixed wild mushrooms, white wine, and aged parmesan cheese.",
+          prepTime: "15 mins", cookTime: "30 mins", calories: 690, protein: "15g", difficulty: "Hard"
+        },
+        Dinner: {
+          name: "Creamy Basil Pesto Pasta with Garlic Bread",
+          description: "Al dente penne tossed in rich pine-nut basil pesto cream, garnished with cherry tomatoes and served with warm toasted garlic bread.",
+          prepTime: "10 mins", cookTime: "15 mins", calories: 630, protein: "16g", difficulty: "Easy"
+        }
+      },
+      "Pan-Indian": {
+        Breakfast: {
+          name: "Stuffed Aloo Paratha with Curd",
+          description: "Griddle-cooked whole wheat flatbread stuffed with spiced mashed potato, served with fresh cooling plain yogurt.",
+          prepTime: "20 mins", cookTime: "15 mins", calories: 480, protein: "11g", difficulty: "Medium"
+        },
+        Lunch: {
+          name: "Vegetable Biryani with Onion Raita",
+          description: "Layers of fragrant long-grain basmati rice and cooked mixed vegetables infused with saffron and mint, served with yogurt raita.",
+          prepTime: "25 mins", cookTime: "35 mins", calories: 710, protein: "14g", difficulty: "Hard"
+        },
+        Dinner: {
+          name: "Chana Masala with Fluffy Bhature",
+          description: "Spicy chickpea curry prepared in an onion-tomato gravy with traditional spices, served with balloon-puffed fried leavened bread.",
+          prepTime: "15 mins", cookTime: "25 mins", calories: 660, protein: "19g", difficulty: "Medium"
+        }
+      }
+    };
+
+    function generateMockMealPlan(dayType, diet, cuisine, budget, familySize, extras) {
+      const selectedCuisine = MOCK_RECIPES[cuisine] || MOCK_RECIPES["Indian"];
+      // deep clone to avoid modifying templates
+      const meals = JSON.parse(JSON.stringify([selectedCuisine.Breakfast, selectedCuisine.Lunch, selectedCuisine.Dinner]));
+      
+      // Customize based on diet
+      if (diet.includes("Vegan")) {
+        meals.forEach(m => {
+          m.name = m.name.replace(/Paneer/g, "Tofu").replace(/Curd|Yogurt/g, "Soy Yogurt").replace(/Eggs/g, "Scrambled Tofu");
+          m.description = m.description.replace(/paneer/gi, "tofu").replace(/egg/gi, "tofu").replace(/feta/gi, "vegan cheese");
+        });
+      } else if (diet.includes("Vegetarian") || diet.includes("Jain")) {
+        meals.forEach(m => {
+          m.name = m.name.replace(/Salmon/g, "Paneer Tikka");
+          m.description = m.description.replace(/salmon/gi, "seasoned paneer block");
+          if (diet.includes("Jain")) {
+            m.name = m.name.replace(/Masala Poha|Aloo/g, "Kela Poha").replace(/Potato/g, "Raw Banana");
+            m.description = m.description.replace(/onion|garlic|potato/gi, "raw banana and jain spices");
+          }
+        });
+      }
+
+      const insight = `Your ${dayType.toLowerCase()} calls for a balanced, energizing ${meals[0].name.split(" ")[0]} and a structured kitchen timeline.`;
+      
+      const totalCal = meals.reduce((sum, m) => sum + m.calories, 0);
+      const totalProt = meals.reduce((sum, m) => sum + parseInt(m.protein), 0);
+      
+      return {
+        insight: insight,
+        nutritionTarget: {
+          calories: `${totalCal} kcal`,
+          protein: `${totalProt}g`,
+          carbs: `${Math.round(totalCal * 0.5 / 4)}g`,
+          fats: `${Math.round(totalCal * 0.3 / 9)}g`
+        },
+        meals: [
+          { type: "Breakfast", ...meals[0] },
+          { type: "Lunch", ...meals[1] },
+          { type: "Dinner", ...meals[2] }
+        ]
+      };
+    }
+
+    function generateMockGroceries(meals, leftovers) {
+      // Create groceries based on dishes
+      const groceries = [
+        { item: "Fresh Coriander leaves", category: "Produce", quantity: "1 bunch", estimatedCost: 20, canSkip: true, alreadyOwned: false },
+        { item: "Red Onions", category: "Produce", quantity: "500g", estimatedCost: 35, canSkip: false, alreadyOwned: false },
+        { item: "Ginger-Garlic Paste", category: "Produce", quantity: "1 packet", estimatedCost: 25, canSkip: false, alreadyOwned: false },
+        { item: "Tomatoes", category: "Produce", quantity: "500g", estimatedCost: 30, canSkip: false, alreadyOwned: false },
+        { item: "Mustard Seeds & Cumin", category: "Spices", quantity: "100g", estimatedCost: 45, canSkip: false, alreadyOwned: false },
+        { item: "Turmeric Powder", category: "Spices", quantity: "50g", estimatedCost: 20, canSkip: false, alreadyOwned: false },
+        { item: "Basmati Rice", category: "Grains", quantity: "1kg", estimatedCost: 110, canSkip: false, alreadyOwned: false }
+      ];
+
+      // Add dish-specific high value ingredients
+      meals.forEach(m => {
+        if (m.name.includes("Paneer")) {
+          groceries.push({ item: "Fresh Paneer", category: "Dairy", quantity: "400g", estimatedCost: 180, canSkip: false, alreadyOwned: false });
+        }
+        if (m.name.includes("Tofu")) {
+          groceries.push({ item: "Organic Firm Tofu", category: "Protein", quantity: "400g", estimatedCost: 120, canSkip: false, alreadyOwned: false });
+        }
+        if (m.name.includes("Poha")) {
+          groceries.push({ item: "Thick Poha (Flattened Rice)", category: "Grains", quantity: "500g", estimatedCost: 40, canSkip: false, alreadyOwned: false });
+        }
+        if (m.name.includes("Roti") || m.name.includes("Paratha")) {
+          groceries.push({ item: "Whole Wheat Atta", category: "Grains", quantity: "2kg", estimatedCost: 95, canSkip: false, alreadyOwned: false });
+        }
+        if (m.name.includes("Salmon")) {
+          groceries.push({ item: "Salmon Fillets", category: "Protein", quantity: "300g", estimatedCost: 450, canSkip: false, alreadyOwned: false });
+        }
+        if (m.name.includes("Sourdough") || m.name.includes("Bread")) {
+          groceries.push({ item: "Artisanal Bread", category: "Grains", quantity: "1 loaf", estimatedCost: 80, canSkip: false, alreadyOwned: false });
+        }
+      });
+
+      // Parse leftovers to toggle alreadyOwned
+      const leftLower = leftovers.toLowerCase();
+      groceries.forEach(g => {
+        const itemWords = g.item.toLowerCase().split(" ");
+        itemWords.forEach(w => {
+          if (w.length > 3 && leftLower.includes(w)) {
+            g.alreadyOwned = true;
+          }
+        });
+      });
+
+      // Recalculate cost
+      let totalEstimatedCost = 0;
+      let moneySaved = 0;
+      groceries.forEach(g => {
+        if (g.alreadyOwned) {
+          moneySaved += g.estimatedCost;
+        } else {
+          totalEstimatedCost += g.estimatedCost;
+        }
+      });
+
+      // Substitutions (exactly 3)
+      const substitutions = [
+        { original: "Fresh Paneer", substitute: "Tofu", reason: "Reduces cost by ₹60 and cuts saturated fat.", savingsINR: 60, type: "budget" },
+        { original: "Butter/Ghee", substitute: "Olive Oil", reason: "Improves cardiac profile with unsaturated fats.", savingsINR: 0, type: "dietary" },
+        { original: "Basmati Rice", substitute: "Brown Rice/Quinoa", reason: "Adds high-fiber complex carbohydrates.", savingsINR: -20, type: "availability" }
+      ];
+
+      return {
+        groceries: groceries,
+        substitutions: substitutions,
+        totalEstimatedCost: totalEstimatedCost,
+        budgetTip: totalEstimatedCost > 500 
+          ? `You are slightly over target for standard pantry items. Consider replacing Paneer with Tofu to save ₹60 and utilize leftover veggies.` 
+          : `Great job! You are well under budget. You have ₹${500 - totalEstimatedCost} remaining which you can save or use to acquire a dessert treat.`,
+        moneySaved: moneySaved
+      };
+    }
+
+    function generateMockTodos(meals, dayType) {
+      const isWeekend = dayType.includes("Weekend");
+      const startTime = isWeekend ? "8:30 AM" : "7:00 AM";
+
+      const todos = [
+        { id: 1, task: "Wash and clean cooking workspace, check available containers.", time: startTime, duration: "5 mins", meal: "Prep", type: "prep", tip: "Setting up tools early saves 15 mins later." },
+        { id: 2, task: "Wash, chop, and portion onions, tomatoes, and greens.", time: incrementTime(startTime, 5), duration: "15 mins", meal: "Prep", type: "prep", tip: "Chop all veggies in one go." },
+        { id: 3, task: `Start preparing ${meals[0].name} - temper spices in pan.`, time: incrementTime(startTime, 20), duration: "10 mins", meal: "Breakfast", type: "active", tip: "Watch heat to prevent spice burning." },
+        { id: 4, task: `Plate and serve breakfast (${meals[0].name}). Eat mindfully.`, time: incrementTime(startTime, 30), duration: "20 mins", meal: "Breakfast", type: "passive", tip: null },
+        { id: 5, task: "Clean up breakfast pans and wipe counter.", time: incrementTime(startTime, 50), duration: "10 mins", meal: "Prep", type: "cleanup", tip: "Wash pans immediately for easy cleaning." },
+        { id: 6, task: "Pre-soak grains, lentils, or marinate protein for lunch.", time: incrementTime(startTime, 60), duration: "5 mins", meal: "Prep", type: "prep", tip: "Soaking grains aids faster cooking." },
+        { id: 7, task: `Begin lunch prep: cook grains and prepare gravy for ${meals[1].name}.`, time: isWeekend ? "12:30 PM" : "12:00 PM", duration: "25 mins", meal: "Lunch", type: "active", tip: "Stir cream in at the very end." },
+        { id: 8, task: `Assemble lunch and enjoy fresh.`, time: isWeekend ? "1:00 PM" : "12:30 PM", duration: "30 mins", meal: "Lunch", type: "passive", tip: null },
+        { id: 9, task: "Quick scrub of lunch pots and reset cutting board.", time: isWeekend ? "1:30 PM" : "1:00 PM", duration: "10 mins", meal: "Prep", type: "cleanup", tip: null },
+        { id: 10, task: `Start cooking dinner dish: ${meals[2].name}. simmer slowly.`, time: isWeekend ? "7:30 PM" : "7:00 PM", duration: "20 mins", meal: "Dinner", type: "active", tip: "Garnish with coriander at the end." },
+        { id: 11, task: "Warm rotis/sides and plate dinner.", time: isWeekend ? "7:50 PM" : "7:20 PM", duration: "10 mins", meal: "Dinner", type: "active", tip: null },
+        { id: 12, task: "Wipe stove, run dishwasher or wash final pans.", time: isWeekend ? "8:30 PM" : "8:00 PM", duration: "15 mins", meal: "Prep", type: "cleanup", tip: "A clean kitchen is an inviting space tomorrow." }
+      ];
+
+      return {
+        todos: todos,
+        timeBreakdown: {
+          breakfast: "15 mins",
+          lunch: "25 mins",
+          dinner: "30 mins",
+          totalActiveTime: "1 hr 10 mins"
+        },
+        kitchenTip: `Make sure to pre-chop and freeze common aromatics to slash active kitchen time during busy blocks.`
+      };
+    }
+
+    function incrementTime(timeStr, minsToAdd) {
+      let [time, modifier] = timeStr.split(' ');
+      let [hours, minutes] = time.split(':').map(Number);
+      minutes += minsToAdd;
+      if (minutes >= 60) {
+        hours += Math.floor(minutes / 60);
+        minutes = minutes % 60;
+      }
+      if (hours > 12) {
+        hours -= 12;
+      } else if (hours === 12 && minutes > 0) {
+        // check am/pm swap if needed, simple logic is fine
+      }
+      return `${hours}:${minutes.toString().padStart(2, '0')} ${modifier}`;
+    }
+
+    // ==========================================
+    // STATE & GLOBAL CONSTANTS
+    // ==========================================
+    const state = {
+      // User inputs
+      dayType: "",
+      dietary: ["No Restriction"],
+      cuisine: "Indian",
+      budget: 750,
+      skillLevel: "Home Cook",
+      familySize: 2,
+      freeText: "",
+      
+      // Loaded cache data
+      planData: {
+        meals: [],
+        insight: "",
+        nutritionTarget: {},
+        groceries: [],
+        substitutions: [],
+        totalEstimatedCost: 0,
+        budgetTip: "",
+        moneySaved: 0,
+        todos: [],
+        timeBreakdown: {},
+        kitchenTip: ""
+      },
+
+      // Interaction tracking
+      checkedGroceries: new Set(),
+      checkedTodos: new Set(),
+      expandedTodos: new Set(),
+      
+      // App flags
+      isGenerating: false,
+      activeTab: "your-day"
+    };
+
+    // Configuration flags stored in localStorage
+    let config = {
+      demoMode: true,
+      apiKey: "",
+      endpoint: "https://api.anthropic.com/v1/messages",
+      model: "claude-sonnet-4-20250514"
+    };
+
+    // Load configs from storage
+    function loadConfig() {
+      const storedDemo = localStorage.getItem("mealmind_demo_mode");
+      const storedKey = localStorage.getItem("mealmind_api_key");
+      const storedEndpoint = localStorage.getItem("mealmind_api_endpoint");
+      const storedModel = localStorage.getItem("mealmind_api_model");
+
+      if (storedDemo !== null) config.demoMode = storedDemo === "true";
+      if (storedKey !== null) config.apiKey = storedKey;
+      if (storedEndpoint !== null) config.endpoint = storedEndpoint;
+      if (storedModel !== null) config.model = storedModel;
+      
+      // If key is empty, default demoMode to true
+      if (!config.apiKey) {
+        config.demoMode = true;
+      }
+
+      // Sync checkbox state in settings modal
+      document.getElementById("settings-demo-toggle").checked = config.demoMode;
+      document.getElementById("settings-api-key").value = config.apiKey;
+      document.getElementById("settings-api-endpoint").value = config.endpoint;
+      document.getElementById("settings-api-model").value = config.model;
+
+      toggleApiKeyFieldVisibility(config.demoMode);
+      updateDemoModeBanner();
+    }
+
+    function toggleApiKeyFieldVisibility(isDemo) {
+      const keyGroup = document.getElementById("api-key-group");
+      const endpointGroup = document.getElementById("api-endpoint-group");
+      const modelGroup = document.getElementById("api-model-group");
+      if (isDemo) {
+        keyGroup.style.display = "none";
+        endpointGroup.style.display = "none";
+        modelGroup.style.display = "none";
+      } else {
+        keyGroup.style.display = "flex";
+        endpointGroup.style.display = "flex";
+        modelGroup.style.display = "flex";
+      }
+    }
+
+    function updateDemoModeBanner() {
+      const banner = document.getElementById("demo-mode-banner");
+      if (config.demoMode) {
+        banner.style.display = "flex";
+      } else {
+        banner.style.display = "none";
+      }
+    }
+
+    // ==========================================
+    // ANTHROPIC CLAUDE API INTEGRATION
+    // ==========================================
+    async function callClaudeAPI(systemPrompt, userPrompt) {
+      if (config.demoMode || !config.apiKey) {
+        throw new Error("API configuration missing or Demo Mode active.");
+      }
+
+      const response = await fetch(config.endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": config.apiKey,
+          "anthropic-version": "2023-06-01",
+          "dangerously-allow-html-user-agent-override": "true" // standard workaround
+        },
+        body: JSON.stringify({
+          model: config.model,
+          max_tokens: 4000,
+          system: systemPrompt,
+          messages: [{ role: "user", content: userPrompt }]
+        })
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error?.message || `API error: HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      const textResult = data.content?.[0]?.text || "";
+      
+      // Clean and Parse JSON
+      let cleaned = textResult.trim();
+      const firstBrace = cleaned.indexOf("{");
+      const lastBrace = cleaned.lastIndexOf("}");
+      if (firstBrace !== -1 && lastBrace !== -1) {
+        cleaned = cleaned.substring(firstBrace, lastBrace + 1);
+      } else if (cleaned.startsWith("```")) {
+        cleaned = cleaned.replace(/^```(json)?/i, "").replace(/```$/, "").trim();
+      }
+      
+      try {
+        return JSON.parse(cleaned);
+      } catch (e) {
+        console.error("JSON parsing error on text:", textResult);
+        throw new Error("Failed to parse clean JSON from model response.");
+      }
+    }
+
+    // Prompts and Calls
+    async function fetchMealPlan() {
+      const systemPrompt = "You are a professional chef and nutritionist. You output ONLY valid, raw JSON matches the requested schema. Never output markdown fences (like ```json), explanation text, or backticks.";
+      const userPrompt = `Generate a meal plan for a day with the following constraints:
+- Day Context: ${state.dayType}
+- Dietary Preference: ${state.dietary.join(", ")}
+- Cuisine Preference: ${state.cuisine}
+- Cooking Skill Level: ${state.skillLevel}
+- Daily Budget Limit: INR ${state.budget}
+- Family Size: Cooking for ${state.familySize} people
+- Additional Requests/Leftovers/Allergies: ${state.freeText || "None"}
+
+Please output a JSON object matching this schema exactly:
+{
+  "insight": "One sentence max 18 words that contextualizes the day with their food strategy (e.g. Your fitness day calls for a high-protein breakfast and a light digestive dinner.)",
+  "nutritionTarget": {
+    "calories": "Total daily calories string",
+    "protein": "Total daily protein string",
+    "carbs": "Total daily carbs string",
+    "fats": "Total daily fats string"
+  },
+  "meals": [
+    {
+      "type": "Breakfast",
+      "name": "Name of breakfast dish",
+      "description": "Short texture and flavor profile sentence, max 20 words.",
+      "prepTime": "e.g. 15 mins",
+      "cookTime": "e.g. 10 mins",
+      "calories": 420,
+      "protein": "14g",
+      "difficulty": "Easy"
+    },
+    {
+      "type": "Lunch",
+      "name": "Name of lunch dish",
+      "description": "Short texture and flavor profile sentence, max 20 words.",
+      "prepTime": "e.g. 20 mins",
+      "cookTime": "e.g. 25 mins",
+      "calories": 680,
+      "protein": "24g",
+      "difficulty": "Medium"
+    },
+    {
+      "type": "Dinner",
+      "name": "Name of dinner dish",
+      "description": "Short texture and flavor profile sentence, max 20 words.",
+      "prepTime": "e.g. 15 mins",
+      "cookTime": "e.g. 20 mins",
+      "calories": 520,
+      "protein": "18g",
+      "difficulty": "Easy"
+    }
+  ]
+}`;
+
+      return await callClaudeAPI(systemPrompt, userPrompt);
+    }
+
+    async function fetchGroceries() {
+      const mealNames = state.planData.meals.map(m => `${m.type}: ${m.name}`).join(", ");
+      const systemPrompt = "You are an expert kitchen manager. You output ONLY valid, raw JSON matches the requested schema. Never output markdown fences (like ```json), explanation text, or backticks.";
+      const userPrompt = `Given these meals planned for the day: ${mealNames}.
+Cooking for a family of ${state.familySize} with diet preference "${state.dietary.join(", ")}" and cuisine "${state.cuisine}".
+Leftovers/Allergies/Custom details: "${state.freeText || "None"}".
+Daily Budget limit: INR ${state.budget}.
+
+Generate the complete grocery shopping list and exactly three substitutions.
+Please output a JSON object matching this schema exactly:
+{
+  "groceries": [
+    {
+      "item": "Ingredient name",
+      "category": "Produce", // must be one of: Produce, Dairy, Grains, Spices, Protein, Other
+      "quantity": "Required quantity (e.g. 250g, 1 packet, 4 units)",
+      "estimatedCost": 80, // integer cost in Indian rupees (INR)
+      "canSkip": false, // true if optional garnish/gilding
+      "alreadyOwned": false // true if the user likely already has this based on the leftovers text ("${state.freeText}")
+    }
+  ],
+  "substitutions": [
+    // Must contain exactly three objects
+    {
+      "original": "Original ingredient",
+      "substitute": "Substitute ingredient in teal",
+      "reason": "One-line logical reason sentence",
+      "savingsINR": 40, // integer cost saved (0 if none)
+      "type": "budget" // must be one of: budget, dietary, availability
+    }
+  ],
+  "totalEstimatedCost": 450, // total INR sum of groceries NOT already owned
+  "budgetTip": "Contextual tip string (e.g. 'Great – you're saving ₹120 today. Use it to grab a dessert ingredient.' or instructions if over budget)",
+  "moneySaved": 60 // INR savings from owned ingredients
+}`;
+
+      return await callClaudeAPI(systemPrompt, userPrompt);
+    }
+
+    async function fetchTodoList() {
+      const mealTimes = state.planData.meals.map(m => `${m.type} (${m.name}): prep ${m.prepTime}, cook ${m.cookTime}`).join(", ");
+      const systemPrompt = "You are a seasoned head chef managing a structured kitchen timeline. You output ONLY valid, raw JSON matches the requested schema. Never output markdown fences (like ```json), explanation text, or backticks.";
+      const userPrompt = `Given these meals: ${mealTimes}.
+User skill: ${state.skillLevel}. Day type: ${state.dayType}.
+Assumed wake up time: ${state.dayType.includes("Weekend") ? "8:30 AM" : "7:00 AM"}.
+
+Generate a time-ordered kitchen checklist of 10 to 14 sequential cooking tasks.
+Please output a JSON object matching this schema exactly:
+{
+  "todos": [
+    {
+      "id": 1,
+      "task": "Actionable task text (e.g. Rinse and soak 1 cup moong dal in cold water for 30 minutes)",
+      "time": "7:15 AM", // 12-hour formatted time estimation
+      "duration": "10 mins", // duration chip string
+      "meal": "Breakfast", // must be one of: Breakfast, Lunch, Dinner, Prep
+      "type": "prep", // must be one of: prep, active, passive, cleanup
+      "tip": "Short pro-tip string, max 10 words (optional, omit or set null if none)"
+    }
+  ],
+  "timeBreakdown": {
+    "breakfast": "e.g. 25 mins",
+    "lunch": "e.g. 45 mins",
+    "dinner": "e.g. 35 mins",
+    "totalActiveTime": "e.g. 1 hr 45 mins"
+  },
+  "kitchenTip": "One time-saving kitchen advice sentence specific to the day type (${state.dayType})"
+}`;
+
+      return await callClaudeAPI(systemPrompt, userPrompt);
+    }
+
+    async function fetchSwappedMealAPI(mealType, currentDishName) {
+      const systemPrompt = "You are a professional chef. You output ONLY valid, raw JSON matching the single meal card schema. Never output markdown fences (like ```json), explanation text, or backticks.";
+      const userPrompt = `Given the user context:
+- Day type: ${state.dayType}
+- Diet: ${state.dietary.join(", ")}
+- Cuisine: ${state.cuisine}
+- Skill level: ${state.skillLevel}
+- Family size: ${state.familySize}
+- Leftovers/Allergies: ${state.freeText || "None"}
+
+Generate a different ${mealType} dish - NOT ${currentDishName}. Return only the single meal object matching the original schema.
+
+Please output a JSON object matching this schema exactly:
+{
+  "type": "${mealType}",
+  "name": "Name of different dish",
+  "description": "Short flavor profile sentence, max 20 words.",
+  "prepTime": "e.g. 15 mins",
+  "cookTime": "e.g. 10 mins",
+  "calories": 480,
+  "protein": "16g",
+  "difficulty": "Easy"
+}`;
+
+      return await callClaudeAPI(systemPrompt, userPrompt);
+    }
+
+    // ==========================================
+    // CORE UI LOGIC & TRANSITIONS
+    // ==========================================
+    
+    // Day type chips (single select)
+    const dayTypeContainer = document.getElementById("day-type-chips");
+    dayTypeContainer.addEventListener("click", (e) => {
+      const button = e.target.closest(".chip");
+      if (!button) return;
+      
+      dayTypeContainer.querySelectorAll(".chip").forEach(c => c.classList.remove("selected"));
+      button.classList.add("selected");
+      state.dayType = button.dataset.val;
+      
+      // Enable CTA button
+      document.getElementById("generate-btn").disabled = false;
+    });
+
+    // Diet chips (multi-select)
+    const dietContainer = document.getElementById("diet-preference-chips");
+    dietContainer.addEventListener("click", (e) => {
+      const button = e.target.closest(".chip");
+      if (!button) return;
+      
+      const val = button.dataset.val;
+      
+      if (val === "No Restriction") {
+        dietContainer.querySelectorAll(".chip").forEach(c => c.classList.remove("selected"));
+        button.classList.add("selected");
+        state.dietary = ["No Restriction"];
+      } else {
+        // Remove 'No Restriction' selection
+        const noRestChip = dietContainer.querySelector('[data-val="No Restriction"]');
+        noRestChip.classList.remove("selected");
+        
+        button.classList.toggle("selected");
+        
+        // Compute selected chips list
+        const activeChips = Array.from(dietContainer.querySelectorAll(".chip.selected")).map(c => c.dataset.val);
+        
+        if (activeChips.length === 0) {
+          noRestChip.classList.add("selected");
+          state.dietary = ["No Restriction"];
+        } else {
+          state.dietary = activeChips;
+        }
+      }
+    });
+
+    // Cuisine chips (single select)
+    const cuisineContainer = document.getElementById("cuisine-chips");
+    cuisineContainer.addEventListener("click", (e) => {
+      const button = e.target.closest(".chip");
+      if (!button) return;
+      
+      cuisineContainer.querySelectorAll(".chip").forEach(c => c.classList.remove("selected"));
+      button.classList.add("selected");
+      state.cuisine = button.dataset.val;
+    });
+
+    // Budget Slider
+    const budgetSlider = document.getElementById("budget-slider");
+    const budgetTooltip = document.getElementById("budget-tooltip");
+    
+    function updateSliderLayout() {
+      const val = parseInt(budgetSlider.value);
+      state.budget = val;
+      budgetTooltip.textContent = `₹${val}`;
+      
+      // Calculate thumb offset position
+      const min = parseInt(budgetSlider.min);
+      const max = parseInt(budgetSlider.max);
+      const percent = ((val - min) / (max - min)) * 100;
+      
+      // Update custom background fills
+      budgetSlider.style.background = `linear-gradient(to right, var(--accent) ${percent}%, var(--border-color) ${percent}%)`;
+      
+      // Positioning tooltip dynamically
+      const offset = (percent / 100) * (budgetSlider.offsetWidth - 20) + 10;
+      budgetTooltip.style.left = `${offset}px`;
+    }
+    
+    budgetSlider.addEventListener("input", updateSliderLayout);
+    // Recalculate layout on window resize to keep tooltip centered
+    window.addEventListener("resize", updateSliderLayout);
+    
+    // Skill Selector
+    const skillSelect = document.getElementById("skill-select");
+    skillSelect.addEventListener("change", (e) => {
+      state.skillLevel = e.target.value;
+    });
+
+    // Family Size Stepper
+    const stepperValueEl = document.getElementById("stepper-value");
+    const stepperMinus = document.getElementById("stepper-minus");
+    const stepperPlus = document.getElementById("stepper-plus");
+    const stepperSuffix = document.getElementById("stepper-label-suffix");
+    
+    function updateStepper(change) {
+      let val = state.familySize + change;
+      if (val < 1) val = 1;
+      if (val > 8) val = 8;
+      
+      state.familySize = val;
+      stepperValueEl.textContent = val;
+      
+      stepperSuffix.textContent = val === 1 ? "person" : "people";
+      
+      stepperMinus.disabled = (val === 1);
+      stepperPlus.disabled = (val === 8);
+    }
+    
+    stepperMinus.addEventListener("click", () => updateStepper(-1));
+    stepperPlus.addEventListener("click", () => updateStepper(1));
+    // Initialize stepper boundary checks
+    updateStepper(0);
+
+    // Auto-expanding text area
+    const freeTextArea = document.getElementById("free-text");
+    freeTextArea.addEventListener("input", function() {
+      this.style.height = "auto";
+      this.style.height = (this.scrollHeight) + "px";
+      state.freeText = this.value;
+    });
+
+    // Light / Dark mode toggle
+    const bodyEl = document.body;
+    const themeToggleBtn = document.getElementById("theme-toggle-btn");
+    
+    // Load stored mode or default to dark
+    const savedTheme = localStorage.getItem("mealmind_theme") || "dark";
+    if (savedTheme === "light") {
+      bodyEl.classList.remove("dark");
+    } else {
+      bodyEl.classList.add("dark");
+    }
+    
+    themeToggleBtn.addEventListener("click", () => {
+      if (bodyEl.classList.contains("dark")) {
+        bodyEl.classList.remove("dark");
+        localStorage.setItem("mealmind_theme", "light");
+      } else {
+        bodyEl.classList.add("dark");
+        localStorage.setItem("mealmind_theme", "dark");
+      }
+    });
+
+    // ==========================================
+    // SETTINGS MODAL INTERACTION
+    // ==========================================
+    const settingsToggleBtn = document.getElementById("settings-toggle-btn");
+    const configBannerSettingsBtn = document.getElementById("config-banner-settings-btn");
+    const settingsModal = document.getElementById("settings-modal");
+    const modalCloseBtn = document.getElementById("modal-close-btn");
+    const settingsCancelBtn = document.getElementById("settings-cancel-btn");
+    const settingsSaveBtn = document.getElementById("settings-save-btn");
+    const settingsDemoToggle = document.getElementById("settings-demo-toggle");
+
+    function openModal() {
+      settingsModal.classList.add("active");
+    }
+
+    function closeModal() {
+      settingsModal.classList.remove("active");
+    }
+
+    settingsToggleBtn.addEventListener("click", openModal);
+    if (configBannerSettingsBtn) {
+      configBannerSettingsBtn.addEventListener("click", openModal);
+    }
+    modalCloseBtn.addEventListener("click", closeModal);
+    settingsCancelBtn.addEventListener("click", closeModal);
+
+    settingsDemoToggle.addEventListener("change", (e) => {
+      toggleApiKeyFieldVisibility(e.target.checked);
+    });
+
+    settingsSaveBtn.addEventListener("click", () => {
+      config.demoMode = settingsDemoToggle.checked;
+      config.apiKey = document.getElementById("settings-api-key").value.trim();
+      config.endpoint = document.getElementById("settings-api-endpoint").value.trim();
+      config.model = document.getElementById("settings-api-model").value.trim();
+
+      localStorage.setItem("mealmind_demo_mode", config.demoMode);
+      localStorage.setItem("mealmind_api_key", config.apiKey);
+      localStorage.setItem("mealmind_api_endpoint", config.endpoint);
+      localStorage.setItem("mealmind_api_model", config.model);
+
+      updateDemoModeBanner();
+      closeModal();
+    });
+
+    // ==========================================
+    // GENERATION PIPELINE FLOW
+    // ==========================================
+    const generateBtn = document.getElementById("generate-btn");
+    const heroContainer = document.getElementById("hero-container");
+    const tabsContainer = document.getElementById("tabs-container");
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const stepContents = document.querySelectorAll(".step-content");
+
+    generateBtn.addEventListener("click", async () => {
+      if (state.isGenerating || !state.dayType) return;
+      
+      state.isGenerating = true;
+      generateBtn.disabled = true;
+      generateBtn.querySelector("span").textContent = "Planning Kitchen Day...";
+      
+      // Update Profile Dashboard display immediately
+      document.getElementById("summary-day-type").textContent = state.dayType;
+      document.getElementById("summary-diet").textContent = state.dietary.join(", ");
+      document.getElementById("summary-cuisine").textContent = state.cuisine;
+      document.getElementById("summary-family").textContent = `${state.familySize} ${state.familySize === 1 ? "person" : "people"}`;
+      document.getElementById("summary-budget").textContent = `₹${state.budget}`;
+      document.getElementById("summary-skill").textContent = state.skillLevel;
+      
+      // Reset statuses
+      updateStatus("status-meal", "loading");
+      updateStatus("status-groceries", "waiting");
+      updateStatus("status-todo", "waiting");
+      
+      // Reset checks
+      state.checkedGroceries.clear();
+      state.checkedTodos.clear();
+      state.expandedTodos.clear();
+
+      // Collapse Hero card
+      heroContainer.classList.add("collapsed");
+      
+      // Reveal sticky tab bar and load Step 1 (Your Day)
+      tabsContainer.style.display = "block";
+      switchTab("your-day");
+
+      // 1. Fetch Meal Plan
+      try {
+        let mealsResponse;
+        if (config.demoMode) {
+          // Add a short artificial delay for aesthetic transition
+          await new Promise(r => setTimeout(r, 1200));
+          mealsResponse = generateMockMealPlan(state.dayType, state.dietary, state.cuisine, state.budget, state.familySize, state.freeText);
+        } else {
+          mealsResponse = await fetchMealPlan();
+        }
+        
+        state.planData.meals = mealsResponse.meals;
+        state.planData.insight = mealsResponse.insight;
+        state.planData.nutritionTarget = mealsResponse.nutritionTarget;
+        
+        renderMealPlan(mealsResponse);
+        updateStatus("status-meal", "ready");
+        markTabCompleted("meal-plan");
+
+        // Automatically push user to Meal Plan tab once loaded
+        switchTab("meal-plan");
+
+        // 2. Fetch Groceries & To-Dos in parallel
+        updateStatus("status-groceries", "loading");
+        updateStatus("status-todo", "loading");
+        
+        try {
+          let groceriesPromise, todosPromise;
+          if (config.demoMode) {
+            groceriesPromise = new Promise(resolve => {
+              setTimeout(() => resolve(generateMockGroceries(state.planData.meals, state.freeText)), 1000);
+            });
+            todosPromise = new Promise(resolve => {
+              setTimeout(() => resolve(generateMockTodos(state.planData.meals, state.dayType)), 1200);
+            });
+          } else {
+            groceriesPromise = fetchGroceries();
+            todosPromise = fetchTodoList();
+          }
+
+          const [groceriesResponse, todosResponse] = await Promise.all([groceriesPromise, todosPromise]);
+          
+          // Groceries Cache
+          state.planData.groceries = groceriesResponse.groceries;
+          state.planData.substitutions = groceriesResponse.substitutions;
+          state.planData.totalEstimatedCost = groceriesResponse.totalEstimatedCost;
+          state.planData.budgetTip = groceriesResponse.budgetTip;
+          state.planData.moneySaved = groceriesResponse.moneySaved;
+
+          renderGroceries();
+          updateStatus("status-groceries", "ready");
+          markTabCompleted("groceries");
+
+          // To-Dos Cache
+          state.planData.todos = todosResponse.todos;
+          state.planData.timeBreakdown = todosResponse.timeBreakdown;
+          state.planData.kitchenTip = todosResponse.kitchenTip;
+
+          renderTodos();
+          updateStatus("status-todo", "ready");
+          markTabCompleted("todo-list");
+
+        } catch (bgError) {
+          console.error("Background loading failure:", bgError);
+          if (state.planData.groceries.length === 0) {
+            updateStatus("status-groceries", "error");
+            renderErrorInStep("step-groceries", "Failed to load groceries in background.", () => retryGroceries());
+          }
+          if (state.planData.todos.length === 0) {
+            updateStatus("status-todo", "error");
+            renderErrorInStep("step-todo-list", "Failed to load timeline tasks.", () => retryTodos());
+          }
+        }
+
+      } catch (mealError) {
+        console.error("Meal planning failure:", mealError);
+        updateStatus("status-meal", "error");
+        renderErrorInStep("step-meal-plan", mealError.message || "An error occurred while communicating with Claude.", () => retryMealPlanOnly());
+      } finally {
+        state.isGenerating = false;
+        generateBtn.disabled = false;
+        generateBtn.querySelector("span").textContent = "Generate My Day's Plan";
+      }
+    });
+
+    // Retry Handlers
+    async function retryMealPlanOnly() {
+      const container = document.getElementById("step-meal-plan");
+      // restore skeletons
+      document.getElementById("meal-plan-loading").style.display = "block";
+      document.getElementById("meal-plan-loaded").style.display = "none";
+      // Clear previous error message
+      const errorDiv = container.querySelector(".error-container");
+      if (errorDiv) errorDiv.remove();
+
+      updateStatus("status-meal", "loading");
+
+      try {
+        let mealsResponse;
+        if (config.demoMode) {
+          mealsResponse = generateMockMealPlan(state.dayType, state.dietary, state.cuisine, state.budget, state.familySize, state.freeText);
+        } else {
+          mealsResponse = await fetchMealPlan();
+        }
+        state.planData.meals = mealsResponse.meals;
+        state.planData.insight = mealsResponse.insight;
+        state.planData.nutritionTarget = mealsResponse.nutritionTarget;
+        renderMealPlan(mealsResponse);
+        updateStatus("status-meal", "ready");
+        markTabCompleted("meal-plan");
+        
+        // Trigger background loads
+        retryBackgroundCalls();
+      } catch (err) {
+        updateStatus("status-meal", "error");
+        renderErrorInStep("step-meal-plan", err.message, () => retryMealPlanOnly());
+      }
+    }
+
+    async function retryGroceries() {
+      const container = document.getElementById("step-groceries");
+      document.getElementById("groceries-loading").style.display = "block";
+      document.getElementById("groceries-loaded").style.display = "none";
+      const errorDiv = container.querySelector(".error-container");
+      if (errorDiv) errorDiv.remove();
+
+      updateStatus("status-groceries", "loading");
+
+      try {
+        let res;
+        if (config.demoMode) {
+          res = generateMockGroceries(state.planData.meals, state.freeText);
+        } else {
+          res = await fetchGroceries();
+        }
+        state.planData.groceries = res.groceries;
+        state.planData.substitutions = res.substitutions;
+        state.planData.totalEstimatedCost = res.totalEstimatedCost;
+        state.planData.budgetTip = res.budgetTip;
+        state.planData.moneySaved = res.moneySaved;
+
+        renderGroceries();
+        updateStatus("status-groceries", "ready");
+        markTabCompleted("groceries");
+      } catch (err) {
+        updateStatus("status-groceries", "error");
+        renderErrorInStep("step-groceries", err.message, () => retryGroceries());
+      }
+    }
+
+    async function retryTodos() {
+      const container = document.getElementById("step-todo-list");
+      document.getElementById("todos-loading").style.display = "block";
+      document.getElementById("todos-loaded").style.display = "none";
+      const errorDiv = container.querySelector(".error-container");
+      if (errorDiv) errorDiv.remove();
+
+      updateStatus("status-todo", "loading");
+
+      try {
+        let res;
+        if (config.demoMode) {
+          res = generateMockTodos(state.planData.meals, state.dayType);
+        } else {
+          res = await fetchTodoList();
+        }
+        state.planData.todos = res.todos;
+        state.planData.timeBreakdown = res.timeBreakdown;
+        state.planData.kitchenTip = res.kitchenTip;
+
+        renderTodos();
+        updateStatus("status-todo", "ready");
+        markTabCompleted("todo-list");
+      } catch (err) {
+        updateStatus("status-todo", "error");
+        renderErrorInStep("step-todo-list", err.message, () => retryTodos());
+      }
+    }
+
+    async function retryBackgroundCalls() {
+      updateStatus("status-groceries", "loading");
+      updateStatus("status-todo", "loading");
+      try {
+        const groceriesPromise = config.demoMode ? Promise.resolve(generateMockGroceries(state.planData.meals, state.freeText)) : fetchGroceries();
+        const todosPromise = config.demoMode ? Promise.resolve(generateMockTodos(state.planData.meals, state.dayType)) : fetchTodoList();
+        
+        const [groceriesResponse, todosResponse] = await Promise.all([groceriesPromise, todosPromise]);
+        
+        state.planData.groceries = groceriesResponse.groceries;
+        state.planData.substitutions = groceriesResponse.substitutions;
+        state.planData.totalEstimatedCost = groceriesResponse.totalEstimatedCost;
+        state.planData.budgetTip = groceriesResponse.budgetTip;
+        state.planData.moneySaved = groceriesResponse.moneySaved;
+        renderGroceries();
+        updateStatus("status-groceries", "ready");
+        markTabCompleted("groceries");
+
+        state.planData.todos = todosResponse.todos;
+        state.planData.timeBreakdown = todosResponse.timeBreakdown;
+        state.planData.kitchenTip = todosResponse.kitchenTip;
+        renderTodos();
+        updateStatus("status-todo", "ready");
+        markTabCompleted("todo-list");
+      } catch (e) {
+        console.error("Retry loading failed:", e);
+      }
+    }
+
+    // Status / Tab management helpers
+    function updateStatus(elementId, status) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      el.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+      el.className = `status-indicator ${status}`;
+    }
+
+    function markTabCompleted(tabName) {
+      const tab = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
+      if (tab) tab.classList.add("completed");
+    }
+
+    function renderErrorInStep(stepId, message, retryCallback) {
+      const container = document.getElementById(stepId);
+      
+      // Hide standard load skeletons
+      const loadingState = container.querySelector(".step-loading-state");
+      if (loadingState) loadingState.style.display = "none";
+      
+      // Clean previous error boxes
+      const oldErr = container.querySelector(".error-container");
+      if (oldErr) oldErr.remove();
+
+      const errorBox = document.createElement("div");
+      errorBox.className = "error-container";
+      errorBox.innerHTML = `
+        <div class="error-msg">⚠️ Fail: ${message}</div>
+        <button class="retry-btn">Retry Action</button>
+      `;
+      
+      errorBox.querySelector("button").addEventListener("click", retryCallback);
+      container.appendChild(errorBox);
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      
+      // Update buttons
+      tabButtons.forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add("active");
+        } else {
+          btn.classList.remove("active");
+        }
+      });
+
+      // Update content blocks
+      stepContents.forEach(content => {
+        content.classList.remove("active");
+        if (content.id === `step-${tabName}`) {
+          content.classList.add("active");
+        }
+      });
+      
+      // Scroll smoothly to top of contents
+      window.scrollTo({
+        top: tabsContainer.offsetTop - 80,
+        behavior: "smooth"
+      });
+    }
+
+    tabButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        switchTab(btn.dataset.tab);
+      });
+    });
+
+    // ==========================================
+    // RENDER FUNCTIONS
+    // ==========================================
+    
+    // Step 2: Meal Plan
+    function renderMealPlan(data) {
+      document.getElementById("meal-plan-loading").style.display = "none";
+      document.getElementById("meal-plan-loaded").style.display = "block";
+      
+      document.getElementById("insight-banner-text").textContent = data.insight;
+      
+      // Render cards
+      const cardContainer = document.getElementById("meals-card-container");
+      cardContainer.innerHTML = "";
+
+      data.meals.forEach((meal, idx) => {
+        const card = createMealCardHTML(meal, idx);
+        cardContainer.appendChild(card);
+      });
+
+      // Nutrition Summaries
+      document.getElementById("nut-cal").textContent = data.nutritionTarget.calories;
+      document.getElementById("nut-prot").textContent = data.nutritionTarget.protein;
+      document.getElementById("nut-carb").textContent = data.nutritionTarget.carbs;
+      document.getElementById("nut-fat").textContent = data.nutritionTarget.fats;
+    }
+
+    function createMealCardHTML(meal, index) {
+      const card = document.createElement("div");
+      card.className = `meal-card ${meal.type}`;
+      card.dataset.index = index;
+      
+      const diffClass = meal.difficulty.toLowerCase();
+      
+      card.innerHTML = `
+        <div>
+          <span class="meal-type-label">${meal.type}</span>
+          <h4 class="meal-title">${meal.name}</h4>
+          <p class="meal-desc">${meal.description}</p>
+        </div>
+        <div>
+          <div class="meal-stats-row">
+            <div class="stat-pill" title="Prep Time">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>${meal.prepTime}</span>
+            </div>
+            <div class="stat-pill" title="Cook Time">
+              <svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+              <span>${meal.cookTime}</span>
+            </div>
+            <div class="stat-pill" title="Calories">
+              <span>🔥 ${meal.calories} kcal</span>
+            </div>
+            <div class="stat-pill" title="Protein">
+              <span>💪 ${meal.protein}</span>
+            </div>
+          </div>
+          <div class="meal-footer">
+            <span class="difficulty-badge ${diffClass}">${meal.difficulty}</span>
+            <button class="swap-btn" onclick="swapSingleMeal(${index})">
+              <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>
+              <span>Swap</span>
+            </button>
+          </div>
+        </div>
+      `;
+      return card;
+    }
+
+    // Swap single meal operation
+    async function swapSingleMeal(index) {
+      const cardContainer = document.getElementById("meals-card-container");
+      const targetCard = cardContainer.querySelector(`[data-index="${index}"]`);
+      if (!targetCard) return;
+
+      const currentMeal = state.planData.meals[index];
+      
+      // Inject local shimmer layout overlay
+      const shimmerOverlay = document.createElement("div");
+      shimmerOverlay.className = "swap-shimmer";
+      shimmerOverlay.innerHTML = `
+        <div class="skeleton-block sk-line title"></div>
+        <div class="skeleton-block sk-line sub"></div>
+        <div class="sk-pills-row">
+          <div class="skeleton-block sk-line pill"></div>
+          <div class="skeleton-block sk-line pill"></div>
+        </div>
+        <div class="sk-footer">
+          <div class="skeleton-block sk-line short" style="width:40px;"></div>
+          <div class="skeleton-block sk-line short" style="width:60px;"></div>
+        </div>
+      `;
+      
+      targetCard.style.position = "relative";
+      targetCard.appendChild(shimmerOverlay);
+
+      try {
+        let newMeal;
+        if (config.demoMode) {
+          await new Promise(r => setTimeout(r, 1000));
+          const list = MOCK_RECIPES[state.cuisine] || MOCK_RECIPES["Indian"];
+          // select a meal that is different from current
+          const optionKeys = Object.keys(MOCK_RECIPES).filter(k => k !== state.cuisine);
+          const randomCuisine = MOCK_RECIPES[optionKeys[Math.floor(Math.random() * optionKeys.length)]];
+          const typeKey = currentMeal.type; // Breakfast, Lunch, Dinner
+          newMeal = JSON.parse(JSON.stringify(randomCuisine[typeKey]));
+          newMeal.type = typeKey;
+          
+          if (state.dietary.includes("Vegan")) {
+            newMeal.name = newMeal.name.replace(/Paneer/g, "Tofu").replace(/Curd/g, "Soy Yogurt").replace(/Eggs/g, "Scrambled Tofu");
+            newMeal.description = newMeal.description.replace(/paneer/gi, "tofu").replace(/egg/gi, "tofu");
+          }
+        } else {
+          newMeal = await fetchSwappedMealAPI(currentMeal.type, currentMeal.name);
+        }
+
+        // Update cache
+        state.planData.meals[index] = newMeal;
+        
+        // Re-render only target card with transition
+        const newCardHTML = createMealCardHTML(newMeal, index);
+        newCardHTML.style.opacity = 0;
+        cardContainer.replaceChild(newCardHTML, targetCard);
+        
+        // Simple fade-in
+        setTimeout(() => {
+          newCardHTML.style.transition = "opacity 200ms ease";
+          newCardHTML.style.opacity = 1;
+        }, 30);
+
+        // Recalculate Nutrition Summaries
+        let totalCal = 0;
+        let totalProt = 0;
+        state.planData.meals.forEach(m => {
+          totalCal += m.calories;
+          totalProt += parseInt(m.protein) || 0;
+        });
+        
+        state.planData.nutritionTarget.calories = `${totalCal} kcal`;
+        state.planData.nutritionTarget.protein = `${totalProt}g`;
+        state.planData.nutritionTarget.carbs = `${Math.round(totalCal * 0.5 / 4)}g`;
+        state.planData.nutritionTarget.fats = `${Math.round(totalCal * 0.3 / 9)}g`;
+
+        document.getElementById("nut-cal").textContent = state.planData.nutritionTarget.calories;
+        document.getElementById("nut-prot").textContent = state.planData.nutritionTarget.protein;
+        document.getElementById("nut-carb").textContent = state.planData.nutritionTarget.carbs;
+        document.getElementById("nut-fat").textContent = state.planData.nutritionTarget.fats;
+
+      } catch (err) {
+        console.error("Meal swap failure:", err);
+        shimmerOverlay.remove();
+        alert(`Meal swap failed: ${err.message}. Please retry.`);
+      }
+    }
+
+    // Step 3: Groceries
+    function renderGroceries() {
+      document.getElementById("groceries-loading").style.display = "none";
+      document.getElementById("groceries-loaded").style.display = "flex";
+
+      const listContainer = document.getElementById("groceries-list-container");
+      listContainer.innerHTML = "";
+
+      // List Items
+      state.planData.groceries.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "grocery-card";
+        if (item.alreadyOwned) card.classList.add("owned");
+        card.dataset.idx = idx;
+
+        // check state persistence
+        const isChecked = state.checkedGroceries.has(idx);
+        if (isChecked) card.classList.add("checked");
+
+        card.innerHTML = `
+          <div class="grocery-left">
+            <div class="circular-checkbox">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <span class="grocery-name">${item.item}</span>
+            ${item.alreadyOwned ? '<span class="have-badge">Have it ✓</span>' : ''}
+            <span class="category-badge ${item.category}">${item.category}</span>
+          </div>
+          <div class="grocery-right">
+            <span class="grocery-qty">${item.quantity}</span>
+            <span class="grocery-cost">₹${item.alreadyOwned ? 0 : item.estimatedCost}</span>
+          </div>
+        `;
+
+        card.addEventListener("click", () => toggleGroceryItem(idx));
+        listContainer.appendChild(card);
+      });
+
+      // Render Substitutions
+      const subContainer = document.getElementById("substitutions-container");
+      subContainer.innerHTML = "";
+
+      state.planData.substitutions.forEach(sub => {
+        const subCard = document.createElement("div");
+        subCard.className = "sub-card";
+        
+        let typeLabel = sub.type.charAt(0).toUpperCase() + sub.type.slice(1);
+        let savesBadge = sub.savingsINR > 0 ? `<span class="sub-saves">Saves ₹${sub.savingsINR}</span>` : '';
+
+        subCard.innerHTML = `
+          <div class="sub-badge ${sub.type.toLowerCase()}">${typeLabel}</div>
+          <div class="sub-flow">
+            <span class="sub-orig">${sub.original}</span>
+            <span class="sub-arrow">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </span>
+            <span class="sub-repl">${sub.substitute}</span>
+          </div>
+          <p class="sub-reason">${sub.reason}</p>
+          ${savesBadge}
+        `;
+        subContainer.appendChild(subCard);
+      });
+
+      // Feasibility Display details
+      document.getElementById("budget-est-cost").textContent = `₹${state.planData.totalEstimatedCost}`;
+      document.getElementById("budget-user-limit").textContent = `₹${state.budget}`;
+      document.getElementById("budget-tip-text").textContent = state.planData.budgetTip;
+
+      // Animate Progress Bar
+      const fillPercent = Math.min((state.planData.totalEstimatedCost / state.budget) * 100, 100);
+      const fillEl = document.getElementById("budget-progress-fill");
+      const tipTextEl = document.getElementById("budget-tip-text");
+
+      fillEl.style.width = "0%";
+      fillEl.className = "progress-bar-fill";
+      tipTextEl.className = "feasibility-tip";
+
+      if (state.planData.totalEstimatedCost > state.budget) {
+        fillEl.classList.add("over");
+        tipTextEl.classList.add("over");
+      }
+
+      // trigger smooth transition width fill
+      setTimeout(() => {
+        fillEl.style.width = `${fillPercent}%`;
+      }, 50);
+
+      updateRunningCostDisplay();
+    }
+
+    function toggleGroceryItem(idx) {
+      const card = document.querySelector(`.grocery-card[data-idx="${idx}"]`);
+      if (!card) return;
+
+      if (state.checkedGroceries.has(idx)) {
+        state.checkedGroceries.delete(idx);
+        card.classList.remove("checked");
+      } else {
+        state.checkedGroceries.add(idx);
+        card.classList.add("active-scale");
+        card.classList.add("checked");
+        setTimeout(() => card.classList.remove("active-scale"), 200);
+      }
+
+      updateRunningCostDisplay();
+    }
+
+    function updateRunningCostDisplay() {
+      // Calculate total minus items checked and minus items alreadyOwned
+      let remainingCost = 0;
+      state.planData.groceries.forEach((item, idx) => {
+        if (!item.alreadyOwned && !state.checkedGroceries.has(idx)) {
+          remainingCost += item.estimatedCost;
+        }
+      });
+
+      const totalEl = document.getElementById("grocery-run-total");
+      
+      // Micro-animation scale bump
+      totalEl.classList.add("tick");
+      totalEl.textContent = `₹${remainingCost}`;
+      setTimeout(() => totalEl.classList.remove("tick"), 150);
+    }
+
+    // Step 4: To-Do Timeline
+    function renderTodos() {
+      document.getElementById("todos-loading").style.display = "none";
+      document.getElementById("todos-loaded").style.display = "block";
+
+      const todosContainer = document.getElementById("todos-container");
+      todosContainer.innerHTML = "";
+
+      state.planData.todos.forEach(todo => {
+        const row = document.createElement("div");
+        row.className = `todo-row ${todo.type.toLowerCase()}`;
+        row.dataset.id = todo.id;
+
+        const isChecked = state.checkedTodos.has(todo.id);
+        if (isChecked) row.classList.add("completed");
+
+        const hasTip = !!todo.tip;
+        const isTipExpanded = state.expandedTodos.has(todo.id);
+        
+        row.innerHTML = `
+          <div class="todo-main-content">
+            <div class="todo-checkbox-wrapper" onclick="toggleTodoItem(${todo.id})">
+              <div class="circular-checkbox">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+            </div>
+            <span class="todo-timestamp">${todo.time}</span>
+            <span class="todo-text">${todo.task}</span>
+            <div class="todo-badges-wrapper">
+              <span class="duration-chip">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                ${todo.duration}
+              </span>
+              <span class="meal-badge ${todo.meal}">${todo.meal}</span>
+            </div>
+          </div>
+          ${hasTip ? `
+            <button class="tip-pill" onclick="toggleTodoTip(${todo.id})">
+              <!-- Bulb icon -->
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A5 5 0 0 0 8 8c0 1 .3 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/></svg>
+              <span>Tip</span>
+            </button>
+            <div class="tip-drawer ${isTipExpanded ? 'expanded' : ''}" id="tip-drawer-${todo.id}">
+              <div class="tip-drawer-content">${todo.tip}</div>
+            </div>
+          ` : ''}
+        `;
+
+        todosContainer.appendChild(row);
+      });
+
+      // Update counters
+      updateTodoCountDisplay();
+
+      // Time breakdown
+      document.getElementById("time-breakfast").textContent = state.planData.timeBreakdown.breakfast || "-";
+      document.getElementById("time-lunch").textContent = state.planData.timeBreakdown.lunch || "-";
+      document.getElementById("time-dinner").textContent = state.planData.timeBreakdown.dinner || "-";
+      document.getElementById("time-active").textContent = state.planData.timeBreakdown.totalActiveTime || "-";
+
+      // Kitchen general tip
+      document.getElementById("kitchen-tip-banner-text").textContent = state.planData.kitchenTip;
+    }
+
+    function toggleTodoItem(id) {
+      const row = document.querySelector(`.todo-row[data-id="${id}"]`);
+      if (!row) return;
+
+      if (state.checkedTodos.has(id)) {
+        state.checkedTodos.delete(id);
+        row.classList.remove("completed");
+      } else {
+        state.checkedTodos.add(id);
+        row.classList.add("completed");
+      }
+
+      updateTodoCountDisplay();
+    }
+
+    function toggleTodoTip(id) {
+      const drawer = document.getElementById(`tip-drawer-${id}`);
+      if (!drawer) return;
+
+      if (state.expandedTodos.has(id)) {
+        state.expandedTodos.delete(id);
+        drawer.classList.remove("expanded");
+      } else {
+        state.expandedTodos.add(id);
+        drawer.classList.add("expanded");
+      }
+    }
+
+    function updateTodoCountDisplay() {
+      const total = state.planData.todos.length;
+      const completedCount = state.checkedTodos.size;
+      const remaining = total - completedCount;
+
+      document.getElementById("todo-total-tasks").textContent = `Total Tasks: ${total}`;
+      document.getElementById("todo-remaining-tasks").textContent = `${remaining} ${remaining === 1 ? "task" : "tasks"} remaining`;
+    }
+
+    // ==========================================
+    // STATE RESET & PLAN ANOTHER DAY
+    // ==========================================
+    const planAnotherDayBtn = document.getElementById("plan-another-day-btn");
+    const headerLogo = document.getElementById("header-logo");
+
+    function resetApplication() {
+      // Clear data cache
+      state.planData = {
+        meals: [], insight: "", nutritionTarget: {}, groceries: [], substitutions: [],
+        totalEstimatedCost: 0, budgetTip: "", moneySaved: 0, todos: [], timeBreakdown: {}, kitchenTip: ""
+      };
+      state.checkedGroceries.clear();
+      state.checkedTodos.clear();
+      state.expandedTodos.clear();
+
+      // Clear completed states of tabs
+      tabButtons.forEach(btn => btn.classList.remove("completed"));
+
+      // Reset loaders visibility
+      document.getElementById("meal-plan-loading").style.display = "block";
+      document.getElementById("meal-plan-loaded").style.display = "none";
+      document.getElementById("groceries-loading").style.display = "block";
+      document.getElementById("groceries-loaded").style.display = "none";
+      document.getElementById("todos-loading").style.display = "block";
+      document.getElementById("todos-loaded").style.display = "none";
+
+      // Hide tabs and content views
+      tabsContainer.style.display = "none";
+      stepContents.forEach(c => c.classList.remove("active"));
+
+      // Restore inputs UI
+      heroContainer.classList.remove("collapsed");
+
+      // Scroll smoothly back to top of inputs
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
+    }
+
+    planAnotherDayBtn.addEventListener("click", resetApplication);
+    headerLogo.addEventListener("click", () => {
+      // Allow returning home if user clicks header logo
+      if (!heroContainer.classList.contains("collapsed")) return;
+      if (confirm("Reset current meal planner progress?")) {
+        resetApplication();
+      }
+    });
+
+    // Initialize config and run setups
+    loadConfig();
+    updateSliderLayout();
+
+  </script>
+</body>
+</html>
